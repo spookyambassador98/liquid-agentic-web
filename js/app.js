@@ -15,7 +15,7 @@ export const LENS_OPTIONS = {
 
 const RTL_LANGS = new Set(["ar", "he", "fa", "ur", "ps", "yi", "dv", "ku", "sd", "ug"]);
 
-const DEFAULT_LENS = Object.freeze({
+export const DEFAULT_LENS = Object.freeze({
   reader: "",
   type_scale: "regular",
   density: "regular",
@@ -199,6 +199,31 @@ export class App {
 
   isRtl() {
     return RTL_LANGS.has(this.lens.lang.split("-")[0]);
+  }
+
+  // True when the page differs from the published one (any lens change or rewrite).
+  isChanged() {
+    return JSON.stringify(this.lens) !== JSON.stringify(DEFAULT_LENS) || Object.keys(this.rewrites).length > 0 || Boolean(this.headline);
+  }
+
+  // What changed, in a few words, for the before/after switch.
+  changeSummary() {
+    const parts = [];
+    const n = Object.keys(this.rewrites).length;
+    if (n) parts.push(`${n} section${n > 1 ? "s" : ""} rewritten`);
+    const d = DEFAULT_LENS;
+    const l = this.lens;
+    if (l.lang !== d.lang) parts.push(`language: ${l.lang}`);
+    if (l.type_scale !== d.type_scale) parts.push(`type ${l.type_scale}`);
+    if (l.contrast !== d.contrast) parts.push(`${l.contrast} contrast`);
+    if (l.font !== d.font) parts.push(`${l.font} font`);
+    if (l.density !== d.density) parts.push(`${l.density} spacing`);
+    if (l.palette !== d.palette) parts.push(`${l.palette} palette`);
+    const moved = l.order.filter((id, i) => d.order[i] !== id).length;
+    if (moved) parts.push(`${moved} sections reordered`);
+    if (l.collapse.length) parts.push(`${l.collapse.length} folded`);
+    if (l.steps) parts.push("numbered steps");
+    return parts.join(" · ");
   }
 
   sectionView(id) {

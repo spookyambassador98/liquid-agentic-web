@@ -344,6 +344,7 @@ export class LiveConsole {
 
   onPage(kind, detail) {
     this.feed.querySelector(".lc-empty")?.remove();
+    if (!this.started && kind !== "reset") this.summary.textContent = "Sample preview: no model was called";
     if (kind === "refused") {
       for (const r of detail) {
         const li = el("div", "lc-lock is-refused", `Fact lock refused “${r.id}”${r.missing ? `: it lost ${r.missing.join(", ")}` : ""}. Sent back to plain_writer to fix.`);

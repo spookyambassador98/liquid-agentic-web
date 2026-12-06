@@ -6,8 +6,9 @@
 
 .demo-doc-wrap { border-radius: 28px; overflow: hidden; box-shadow: 0 80px 160px -60px rgba(75,60,255,.55), 0 0 0 1px rgba(255,255,255,.1); background: #1a1a22; }
 .doc-chrome { display: flex; align-items: center; gap: 8px; padding: 14px 18px; background: #16161d; border-bottom: 1px solid rgba(255,255,255,.06); }
+.doc-dots { display: flex; gap: 8px; }
 .doc-chrome i { width: 11px; height: 11px; border-radius: 50%; background: #2c2c36; }
-.doc-chrome span { margin-left: 14px; font: 400 12px var(--mono); color: var(--muted); background: #0e0e13; padding: 6px 14px; border-radius: 99px; }
+.doc-url { margin-left: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font: 400 12px var(--mono); color: var(--muted); background: #0e0e13; padding: 6px 14px; border-radius: 99px; }
 
 /* Lens variables. Every lens attribute maps to a few custom properties, so the agents
    change design tokens, never raw styles. */
@@ -180,3 +181,21 @@
   .demo-side.is-running .dock { padding-block: 14px; }
   .demo-side.is-running .liquid-says { display: none; }
 }
+
+/* Before / after switch in the browser chrome */
+.ba { position: relative; margin-left: auto; display: inline-grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 99px; background: #0e0e13; border: 1px solid rgba(255,255,255,.08); flex: none; }
+.ba[hidden] { display: none; }
+.ba button { position: relative; z-index: 1; border: 0; background: none; color: var(--muted); font: 600 12px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; padding: 8px 14px; border-radius: 99px; cursor: pointer; transition: color .3s; }
+.ba button[aria-pressed="true"] { color: #000; }
+.ba-pill { position: absolute; z-index: 0; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 99px; background: var(--lime); transition: transform .55s cubic-bezier(.7,0,.2,1), background .3s; transform: translateX(100%); }
+.ba.is-before .ba-pill { transform: translateX(0); background: #f2efe8; }
+.ba.is-new { animation: baPop 1.4s cubic-bezier(.16,1,.3,1); }
+.ba.is-new::after { content: ""; position: absolute; inset: -4px; border-radius: 99px; border: 2px solid var(--lime); animation: baRing 1.6s ease-out 2; pointer-events: none; }
+.ba-note { margin: 0; padding: 10px 18px; font: 400 12px/1.5 var(--mono); color: rgba(242,239,232,.75); background: linear-gradient(90deg, rgba(212,255,58,.12), rgba(212,255,58,0)); border-bottom: 1px solid rgba(255,255,255,.06); }
+.ba-note b { color: var(--lime); font-weight: 600; }
+.ba-note.is-before { background: linear-gradient(90deg, rgba(242,239,232,.1), rgba(242,239,232,0)); }
+.ba-note.is-before b { color: #f2efe8; }
+.doc.is-before { filter: saturate(.85); }
+@keyframes baPop { 0% { transform: scale(.6); opacity: 0; } 60% { transform: scale(1.06); opacity: 1; } 100% { transform: none; } }
+@keyframes baRing { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(1.35); } }
+@media (max-width: 600px) { .doc-url { display: none; } }

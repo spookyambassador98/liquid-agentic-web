@@ -23,7 +23,7 @@
   <script src="./vendor/CustomEase.min.js" defer></script>
   <script src="./vendor/lenis.min.js" defer></script>
   <script type="module" src="./js/main.js"></script>
-  <script type="module" src="./site.js?v=7"></script>
+  <script type="module" src="./site.js?v=8"></script>
 </head>
 <body class="is-loading">
   <a class="skip" href="#demo">Skip to the live page</a>
@@ -173,7 +173,16 @@
       </div>
       <div class="demo-grid">
         <div class="demo-doc-wrap">
-          <div class="doc-chrome" aria-hidden="true"><i></i><i></i><i></i><span>marrowpoint.city/heat-relief</span></div>
+          <div class="doc-chrome">
+            <span class="doc-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="doc-url" aria-hidden="true">marrowpoint.city/heat-relief</span>
+            <div class="ba" id="ba" role="group" aria-label="Compare with the published page" hidden>
+              <span class="ba-pill" aria-hidden="true"></span>
+              <button type="button" data-ba="before" aria-pressed="false">Before</button>
+              <button type="button" data-ba="after" aria-pressed="true">After</button>
+            </div>
+          </div>
+          <p class="ba-note" id="ba-note" hidden></p>
           <article id="doc" class="doc" aria-label="Winter Heat Relief Program page" aria-live="polite"></article>
         </div>
         <aside class="demo-side" aria-label="Reshape the page">

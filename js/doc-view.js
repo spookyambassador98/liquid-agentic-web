@@ -2,7 +2,8 @@
 // order (GSAP Flip), typography morphs through CSS custom properties, and rewritten text
 // dissolves and re-forms word by word. Locked facts glow so the visitor can see that
 // numbers survived the rewrite.
-import { PAGE } from "./content.js";
+import { PAGE, lockedFacts } from "./content.js";
+import { DEFAULT_LENS } from "./app.js";
 
 const FACT_RE = /([$€£]?\d[\d,.:\-  ]*\d%?|[$€£]?\d%?|[٠-٩۰-۹]+)/g;
 
@@ -78,6 +79,7 @@ export class DocView {
     this.root = root;
     this.app = app;
     this.nodes = new Map();
+    this.before = false; // true while the visitor looks at the published original
     this.build();
     app.on((kind, detail) => this.update(kind, detail));
   }
@@ -123,15 +125,38 @@ export class DocView {
     this.app.applyLens({ collapse });
   }
 
+  // Before/after: show the published original without touching the reader's version.
+  showBefore(on) {
+    on = Boolean(on);
+    if (on === this.before) return;
+    this.before = on;
+    this.root.classList.toggle("is-before", on);
+    this.paint(true, [...this.nodes.keys()]);
+  }
+
+  view(id) {
+    if (!this.before) return this.app.sectionView(id);
+    const original = PAGE.sections.find((s) => s.id === id);
+    return { id, title: original.title, text: original.text, rewritten: false, facts: lockedFacts(original.text), collapsed: false, highlighted: false };
+  }
+
   update(kind, detail) {
     if (kind === "refused") return;
+    // A change from the agents always brings the visitor back to the new version.
+    if (this.before && kind !== "reset") {
+      this.before = false;
+      this.root.classList.remove("is-before");
+      this.paint(true, [...this.nodes.keys()]);
+      return;
+    }
+    if (kind === "reset") { this.before = false; this.root.classList.remove("is-before"); }
     const changed = kind === "rewrite" ? detail : kind === "reset" ? [...this.nodes.keys()] : [];
     this.paint(true, changed);
   }
 
   paint(animate, changedIds) {
     const { app, root } = this;
-    const lens = app.lens;
+    const lens = this.before ? DEFAULT_LENS : app.lens;
     const gsap = window.gsap;
     const Flip = window.Flip;
     const reduce = lens.motion === "reduced" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -144,14 +169,14 @@ export class DocView {
       font: lens.font, palette: lens.palette, motion: lens.motion, steps: String(lens.steps),
     });
     root.lang = lens.lang;
-    root.dir = app.isRtl() ? "rtl" : "ltr";
+    root.dir = !this.before && app.isRtl() ? "rtl" : "ltr";
     this.readerBadge.hidden = !lens.reader;
     this.readerBadge.textContent = lens.reader ? `Shaped for: ${lens.reader}` : "";
-    const headline = app.headline ? app.headline.title : PAGE.title;
+    const headline = app.headline && !this.before ? app.headline.title : PAGE.title;
     if (this.titleNode.textContent !== headline) this.titleNode.textContent = headline;
 
     lens.order.forEach((id, index) => {
-      const view = app.sectionView(id);
+      const view = this.view(id);
       const parts = this.nodes.get(id);
       this.list.append(parts.node); // moves it to its new place
       parts.num.textContent = String(index + 1).padStart(2, "0");

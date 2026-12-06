@@ -17,6 +17,7 @@ class Liquid {
   static async start() {
     Liquid.wireEngineRoom();
     Liquid.wireDock();
+    Liquid.wireCompare();
     const status = $("#assistant-status");
     const siteBase = new URL("./", import.meta.url).href;
     Liquid.fillNetworkUrl(siteBase);
@@ -223,6 +224,59 @@ class Liquid {
     if (top > 100) {
       if (window.LiquidScroll) window.LiquidScroll.scrollTo(grid, { offset: -96, duration: 1.1 });
       else window.scrollBy({ top: top - 96, behavior: "smooth" });
+    }
+  }
+
+  // ---- before / after ------------------------------------------------------------------
+
+  static wireCompare() {
+    const ba = $("#ba");
+    const note = $("#ba-note");
+    if (!ba) return;
+    const set = (before) => {
+      window.LiquidDoc?.showBefore(before);
+      ba.classList.toggle("is-before", before);
+      for (const b of ba.querySelectorAll("button")) b.setAttribute("aria-pressed", String((b.dataset.ba === "before") === before));
+      Liquid.compareNote(before);
+    };
+    Liquid.setCompare = set;
+    for (const b of ba.querySelectorAll("button")) b.addEventListener("click", () => set(b.dataset.ba === "before"));
+    // "B" flips between them while the demo is on screen and focus is not in a field.
+    document.addEventListener("keydown", (e) => {
+      if (ba.hidden || e.key.toLowerCase() !== "b" || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (/input|textarea|select/i.test(document.activeElement?.tagName || "")) return;
+      if (!document.body.classList.contains("demo-in-view")) return;
+      set(!ba.classList.contains("is-before"));
+    });
+    App.page.on((kind) => {
+      if (kind === "refused") return;
+      const changed = App.page.isChanged();
+      const wasHidden = ba.hidden;
+      ba.hidden = !changed;
+      note.hidden = !changed;
+      ba.classList.remove("is-before");
+      for (const b of ba.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.ba === "after"));
+      if (changed && wasHidden) {
+        ba.classList.remove("is-new");
+        void ba.offsetWidth;
+        ba.classList.add("is-new");
+      }
+      Liquid.compareNote(false);
+    });
+  }
+
+  static compareNote(before) {
+    const note = $("#ba-note");
+    if (!note || note.hidden) return;
+    note.classList.toggle("is-before", before);
+    note.textContent = "";
+    const b = document.createElement("b");
+    if (before) {
+      b.textContent = "Before · ";
+      note.append(b, document.createTextNode("the page as the city published it. Press After (or B) to see it shaped for this reader."));
+    } else {
+      b.textContent = "After · ";
+      note.append(b, document.createTextNode(`${App.page.changeSummary() || "reshaped"}. Every number is the published one. Press Before (or B) to compare.`));
     }
   }
 
