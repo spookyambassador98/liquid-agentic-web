@@ -54,7 +54,7 @@ function plan(body) {
     return { content: "Rewrote 7 sections in plain English." };
   }
   // front agent
-  if (!toolMsgs.length) return { toolCalls: [{ name: find(/read_page/), args: {} }] };
+  if (!toolMsgs.length) return { toolCalls: [{ name: find(/read_page/), args: { outline: true } }] };
   if (toolMsgs.length === 1) {
     return { toolCalls: [
       { name: find(/typesetter/), args: { request: "Reader: 78, low vision. Needs: amounts and apply first." } },

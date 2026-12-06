@@ -68,22 +68,22 @@ export class App {
     };
   }
 
-  getState() {
+  getState({ outline = false } = {}) {
     return {
       page: { agency: PAGE.agency, title: PAGE.title, updated: PAGE.updated },
-      sections: PAGE.sections.map((s) => ({
-        id: s.id,
-        title: s.title,
-        text: s.text,
-        locked_facts: lockedFacts(s.text),
-        shown_now: this.rewrites[s.id] ? clone(this.rewrites[s.id]) : "original",
-      })),
+      sections: PAGE.sections.map((s) => (outline
+        ? { id: s.id, title: s.title, locked_fact_count: lockedFacts(s.text).length, rewritten: Boolean(this.rewrites[s.id]) }
+        : {
+          id: s.id,
+          title: s.title,
+          text: s.text,
+          locked_facts: lockedFacts(s.text),
+          shown_now: this.rewrites[s.id] ? clone(this.rewrites[s.id]) : "original",
+        })),
       lens: clone(this.lens),
       browser_signals: App.browserSignals(),
     };
   }
-
-  // ---- operations ---------------------------------------------------------------------
 
   checkLens(input) {
     const ids = App.sectionIds();

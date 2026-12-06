@@ -23,8 +23,8 @@ class SiteActions {
       name: "read_page",
       description: "Read the civic page: every section's id, original title and text, its locked_facts (numbers a rewrite must keep), what it shows now, the current lens, the lens options, and the visitor's browser signals (languages, reduced motion, contrast, screen width, touch, local time). Call it first in every turn that changes the page.",
       effect: "read",
-      inputSchema: { type: "object", properties: {}, additionalProperties: false },
-      execute: () => App.page.getState(),
+      inputSchema: { type: "object", additionalProperties: false, properties: { outline: { type: "boolean", description: "true: section titles and fact counts only, no text. For planning." } } },
+      execute: (args) => App.page.getState({ outline: Boolean(args?.outline) }),
     };
   }
 

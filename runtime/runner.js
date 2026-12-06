@@ -221,6 +221,9 @@ export async function buildToolTable(ctx, spec, chain, parentSpan) {
   // says which ones this network may call.
   for (const action of ctx.actions?.catalog({ base: ctx.baseOrigin, network: network.name }) || []) {
     if (websiteToolRefusal(ctx, action)) continue;
+    // Changed by Liquid: an agent may name the site actions it needs ("website_tools"),
+    // so each model call carries only those schemas. Without the key it gets them all.
+    if (Array.isArray(spec.website_tools) && !spec.website_tools.includes(action.name)) continue;
     const name = `website_${action.name}`;
     if (toolByName.has(name)) throw new Error(`Duplicate website tool: ${name}`);
     toolByName.set(name, { kind: "website", ref: action.ref, parallelSafe: false });
