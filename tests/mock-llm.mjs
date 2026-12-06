@@ -12,6 +12,9 @@ const STEP = Number(process.env.MOCK_STEP_MS || 25);
 let busyOnce = process.env.MOCK_BUSY_ONCE === "1";
 // MOCK_BUSY_MODEL=<name>: that model always answers 503, and /models also lists "<name>-lite".
 const busyModel = process.env.MOCK_BUSY_MODEL || "";
+// MOCK_429_EVERY=n: every n-th chat call is rate-limited once, asking for a 1.2 s wait.
+const every429 = Number(process.env.MOCK_429_EVERY || 0);
+let chatCalls = 0;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -76,6 +79,10 @@ http.createServer((req, res) => {
     let body = {};
     try { body = JSON.parse(raw || "{}"); } catch {}
     if (!Array.isArray(body.messages)) { res.writeHead(404, { "Access-Control-Allow-Origin": "*" }); return res.end(); }
+    if (every429 && ++chatCalls % every429 === 0) {
+      res.writeHead(429, { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" });
+      return res.end(JSON.stringify({ error: { message: "Rate limit reached for model `mock-scripted` on tokens per minute (TPM): Limit 8000, Used 7900, Requested 2400. Please try again in 1.2s.", type: "tokens", code: "rate_limit_exceeded" } }));
+    }
     if (busyOnce || (busyModel && body.model === busyModel)) {
       busyOnce = false;
       res.writeHead(503, { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" });

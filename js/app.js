@@ -79,7 +79,6 @@ export class App {
         shown_now: this.rewrites[s.id] ? clone(this.rewrites[s.id]) : "original",
       })),
       lens: clone(this.lens),
-      lens_options: LENS_OPTIONS,
       browser_signals: App.browserSignals(),
     };
   }

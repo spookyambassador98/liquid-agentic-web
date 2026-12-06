@@ -52,6 +52,16 @@ export function browserMockCompletion(messages = [], tools = []) {
 // BYOK key is never put in the URL and is sent only to the chosen router as
 // Authorization.
 
+// How long a 429 asks to wait, in ms: the Retry-After header, or "try again in 1m2.5s"
+// / "7.66s" / "450ms" in the body. Null when neither says (Liquid).
+function retryAfterMs(header, text) {
+  const h = Number(header);
+  if (header && Number.isFinite(h)) return h * 1000;
+  const m = String(text || "").match(/try again in\s+(?:(\d+)h)?(?:(\d+)m(?!s))?(?:([\d.]+)(ms|s))?/i);
+  if (!m || (!m[1] && !m[2] && !m[3])) return null;
+  return (Number(m[1] || 0) * 3600 + Number(m[2] || 0) * 60) * 1000 + (m[3] ? Number(m[3]) * (m[4] === "ms" ? 1 : 1000) : 0);
+}
+
 // Overloaded model -> stand-in, per router, for the life of this tab (Liquid).
 const BUSY_SWAP = new Map();
 
@@ -133,7 +143,13 @@ export class LlmClient {
       // Changed by Liquid: retry busy providers (429/5xx) with backoff, visible in the trace.
       let resp;
       let swapped = false;
+      let errText = null; // body of the last refusal, once read
+      const sleep = (ms) => new Promise((ok, no) => {
+        const t = setTimeout(ok, ms);
+        signal?.addEventListener?.("abort", () => { clearTimeout(t); no(signal.reason || new Error("aborted")); }, { once: true });
+      });
       for (let attempt = 0; ; attempt++) {
+        errText = null;
         resp = await fetch(`${this.baseUrl}/chat/completions`, {
           method: "POST",
           headers,
@@ -141,28 +157,35 @@ export class LlmClient {
           signal,
         });
         if (resp.ok || ![429, 500, 502, 503, 504, 529].includes(resp.status)) break;
+        errText = await resp.text().catch(() => "");
+        if (resp.status === 429) {
+          // Rate limit: wait as long as the provider asks (Retry-After or "try again in
+          // 7.6s"), up to 45 seconds a time and 5 tries. A longer wait (a daily cap) stops.
+          const hinted = retryAfterMs(resp.headers.get("Retry-After"), errText);
+          const wait = hinted ?? Math.min(16000, 2000 * 2 ** attempt);
+          if (attempt >= 5 || wait > 45000) break;
+          this.trace?.update(span, { chunkKind: "retry", retry: { attempt: attempt + 1, of: 5, status: 429, waitMs: Math.round(wait + 300), reason: "rate limit" } });
+          await sleep(wait + 300);
+          continue;
+        }
         if (attempt >= 2) {
-          // Still busy after retries: switch once to another model from the same provider.
+          // Still overloaded after retries: switch once to another model from the same provider.
           const alt = swapped ? null : await this._standInModel(body.model, headers, signal);
           if (!alt) break;
-          await resp.text().catch(() => "");
           BUSY_SWAP.set(`${this.baseUrl}|${body.model}`, alt);
           this.trace?.update(span, { chunkKind: "swap", swap: { from: body.model, to: alt, status: resp.status } });
           body.model = alt;
           swapped = true;
+          errText = null;
           resp = await fetch(`${this.baseUrl}/chat/completions`, { method: "POST", headers, body: JSON.stringify(body), signal });
           break;
         }
         const wait = Math.min(8000, 1500 * 2 ** attempt) + Math.random() * 400;
-        this.trace?.update(span, { chunkKind: "retry", retry: { attempt: attempt + 1, of: 2, status: resp.status, waitMs: Math.round(wait) } });
-        await resp.text().catch(() => "");
-        await new Promise((ok, no) => {
-          const t = setTimeout(ok, wait);
-          signal?.addEventListener?.("abort", () => { clearTimeout(t); no(signal.reason || new Error("aborted")); }, { once: true });
-        });
+        this.trace?.update(span, { chunkKind: "retry", retry: { attempt: attempt + 1, of: 2, status: resp.status, waitMs: Math.round(wait), reason: "overloaded" } });
+        await sleep(wait);
       }
       if (!resp.ok) {
-        const txt = await resp.text().catch(() => "");
+        const txt = errText ?? await resp.text().catch(() => "");
         // A publisher-funded router's plain-text refusal (its free allowance is used
         // up, say) is written for the visitor, so show it as it is. The trace keeps the
         // status, and an empty body falls back to the usual message.

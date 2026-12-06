@@ -284,7 +284,9 @@ class Liquid {
     const msg = String(error?.message || error);
     const code = Number((msg.match(/LLM HTTP (\d{3})/) || [])[1]);
     if (code === 503 || code === 529 || /high demand|overloaded|UNAVAILABLE/i.test(msg)) return "The model provider is overloaded right now. Liquid retried and tried a lighter model from the same provider, and both were busy. Try again in a minute, or pick another model or provider in the engine room. Nothing on the page was changed.";
-    if (code === 429) return "The model provider is rate-limiting this key. Wait a moment and try again, or switch models in the engine room.";
+    if (code === 429) return /per day|TPD|RPD|daily/i.test(msg)
+      ? "This key hit the provider's daily limit. Pages already reshaped stay; try another model or provider in the engine room."
+      : "The provider kept rate-limiting this key (free tiers allow only a few thousand tokens a minute). What the agents already changed stays on the page. Wait a minute and press Reshape again, or use a paid key.";
     if (code === 401 || code === 403) return "The model provider rejected the key. Check it in the engine room.";
     if (code === 404) return "The provider doesn't know this model name. Pick another model in the engine room.";
     return `The agents stopped: ${msg.slice(0, 200)}`;

@@ -128,6 +128,8 @@
 .lc-head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; padding: 8px 0 10px; border-top: 1px solid var(--lc-line); }
 .lc-summary { color: var(--ink-on-dark, #f2efe8); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lc-clock { font-variant-numeric: tabular-nums; color: var(--lime); }
+.lc-dl { flex: none; border: 1px solid rgba(255,255,255,.14); background: none; color: rgba(242,239,232,.7); font: 500 10.5px/1 var(--mono); padding: 5px 8px; border-radius: 99px; cursor: pointer; }
+.lc-dl:hover { color: #000; background: var(--lime); border-color: var(--lime); }
 .live-console.is-error .lc-summary { color: var(--ember); white-space: normal; }
 .lc-stages { list-style: none; display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin: 0 0 12px; padding: 0; }
 .lc-stages li { position: relative; padding-top: 8px; font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: rgba(242,239,232,.35); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

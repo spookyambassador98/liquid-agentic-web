@@ -65,6 +65,6 @@ Any static host. Serve `agent-manifest.json`, `liquid.network.json`, `links.json
 
 ## Credits and license
 
-Runtime change: `runtime/llm.js` also emits trace updates for streamed reasoning and tool-call arguments (tagged `chunkKind`), so the live console can show a long rewrite being written, retries a busy provider (HTTP 429/5xx) twice with backoff, and if the model is still overloaded switches once to a lighter model from the same provider's own /models list (remembered for the tab). Nothing else in `runtime/` is changed.
+Runtime change: `runtime/llm.js` also emits trace updates for streamed reasoning and tool-call arguments (tagged `chunkKind`), so the live console can show a long rewrite being written, waits out rate limits (HTTP 429) for as long as the provider asks, retries an overloaded provider (5xx) twice, and if the model is still overloaded switches once to a lighter model from the same provider's own /models list (remembered for the tab). Nothing else in `runtime/` is changed.
 
 Runtime: nsDeploy browser runtime as patched by the agentify-website skill, Apache-2.0 (`runtime/LICENSE.txt`). Motion: GSAP and Lenis (MIT/standard licenses, in `vendor/`). Fonts: Fraunces, Inter Tight, JetBrains Mono (SIL OFL). Everything else in this repository: Apache-2.0.

@@ -115,7 +115,11 @@ export class LiveConsole {
     const head = el("div", "lc-head");
     this.clock = el("span", "lc-clock", "0.0s");
     this.summary = el("span", "lc-summary", "Waiting for a reader");
-    head.append(this.summary, this.clock);
+    const dl = el("button", "lc-dl", "⤓ trace");
+    dl.type = "button";
+    dl.title = "Download this run's full trace (no key inside)";
+    dl.addEventListener("click", () => this.download());
+    head.append(this.summary, this.clock, dl);
     this.stages = el("ol", "lc-stages");
     this.stageEls = {};
     for (const [key, label] of STAGES) {
@@ -244,10 +248,15 @@ export class LiveConsole {
           c.argChars = 0;
           c.reply = "";
           c.streamEl.hidden = true;
+          clearInterval(c.cd);
           this.setStatus(c, `thinking · call ${c.calls} to ${ev.model || "your model"}`, "think");
         } else if (ev.phase === "update") {
           if (ev.chunkKind === "retry" && ev.retry) {
-            this.setStatus(c, `${ev.model} is overloaded at the provider (HTTP ${ev.retry.status}) · retry ${ev.retry.attempt} of ${ev.retry.of || 2} in ${(ev.retry.waitMs / 1000).toFixed(1)}s`, "error");
+            const secs = (ev.retry.waitMs / 1000).toFixed(1);
+            this.setStatus(c, ev.retry.reason === "rate limit"
+              ? `provider rate limit (HTTP 429) · waiting ${secs}s as it asks, then retry ${ev.retry.attempt} of ${ev.retry.of}`
+              : `${ev.model} is overloaded at the provider (HTTP ${ev.retry.status}) · retry ${ev.retry.attempt} of ${ev.retry.of || 2} in ${secs}s`, "error");
+            this.countdown(c, ev.retry.waitMs);
           }
           if (ev.chunkKind === "swap" && ev.swap) {
             this.setStatus(c, `${ev.swap.from} still overloaded · switched to ${ev.swap.to}`, "think");
@@ -273,6 +282,7 @@ export class LiveConsole {
           }
         } else if (ev.phase === "end") {
           c.args = {};
+          clearInterval(c.cd);
           if (ev.usage?.total_tokens) this.tokens += ev.usage.total_tokens;
           if (ev.status === "error") this.setStatus(c, `model error: ${String(ev.error || "").slice(0, 160)}`, "error");
           else if (ev.toolCalls?.length) this.setStatus(c, `calling ${ev.toolCalls.map((n) => n.replace("website_", "")).join(" + ")}`, "tool");
@@ -335,6 +345,26 @@ export class LiveConsole {
     this.feed.append(li);
     while (this.feed.children.length > 80) this.feed.firstChild.remove();
     this.scroll();
+  }
+
+  // Ticks the wait down in the card's stream line, so a pause never looks frozen.
+  countdown(c, ms) {
+    clearInterval(c.cd);
+    const end = performance.now() + ms;
+    c.streamEl.hidden = false;
+    c.cd = setInterval(() => {
+      const left = Math.max(0, end - performance.now());
+      c.streamEl.textContent = `resuming in ${(left / 1000).toFixed(1)}s…`;
+      if (!left) clearInterval(c.cd);
+    }, 100);
+  }
+
+  download() {
+    const data = { site: location.href, exportedAt: new Date().toISOString(), events: this.trace.export ? this.trace.export() : this.trace.events };
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+    a.download = `liquid-trace-${Date.now()}.json`;
+    a.click();
   }
 
   showStream(c, text) {
