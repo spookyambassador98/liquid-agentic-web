@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Liquid — one page, every reader</title>
+  <meta name="description" content="Liquid is an open agentic website: an agent network in your browser that reshapes a public page for whoever is reading it, and never changes a number.">
+  <meta name="theme-color" content="#07070a">
+  <meta property="og:title" content="Liquid — one page, every reader">
+  <meta property="og:description" content="An agent network that reshapes public pages for the person reading them. Open agentic web, MVP Profile 0.3.">
+  <meta property="og:image" content="./img/og.png">
+  <link rel="icon" href="./img/favicon.svg" type="image/svg+xml">
+  <link rel="alternate" type="application/json" href="./agent-manifest.json" title="Agent manifest">
+  <link rel="preload" href="./fonts/fraunces-latin-full-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./vendor/lenis.css">
+  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/doc.css">
+  <link rel="stylesheet" href="./css/engine.css">
+  <script src="./vendor/gsap.min.js" defer></script>
+  <script src="./vendor/ScrollTrigger.min.js" defer></script>
+  <script src="./vendor/Flip.min.js" defer></script>
+  <script src="./vendor/CustomEase.min.js" defer></script>
+  <script src="./vendor/lenis.min.js" defer></script>
+  <script type="module" src="./js/main.js"></script>
+  <script type="module" src="./site.js"></script>
+</head>
+<body class="is-loading">
+  <a class="skip" href="#demo">Skip to the live page</a>
+
+  <!-- Preloader: the word condenses out of liquid -->
+  <div class="loader" aria-hidden="true">
+    <div class="loader-word"><span>L</span><span>i</span><span>q</span><span>u</span><span>i</span><span>d</span></div>
+    <div class="loader-bar"><i></i></div>
+  </div>
+
+  <div class="cursor" aria-hidden="true"><span class="cursor-dot"></span><span class="cursor-label"></span></div>
+
+  <header class="nav">
+    <a class="nav-logo" href="#top" aria-label="Liquid, back to top">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3c6 9 13 15 13 23a13 13 0 0 1-26 0C7 18 14 12 20 3z"/></svg>
+      <span>Liquid</span>
+    </a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#problem" data-cursor="Why">Why</a>
+      <a href="#morph" data-cursor="See">How it looks</a>
+      <a href="#network" data-cursor="Inside">Network</a>
+      <a href="#call" data-cursor="Build">For builders</a>
+    </nav>
+    <div class="nav-right">
+      <button class="nav-engine" type="button" data-open-engine data-cursor="Open">
+        <span class="nav-engine-dot" aria-hidden="true"></span><span class="nav-engine-label">Engine room</span>
+      </button>
+      <a class="nav-cta" href="#demo" data-cursor="Try">Try it live</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- HERO -->
+    <section class="hero" aria-labelledby="hero-title">
+      <canvas class="hero-gl" aria-hidden="true"></canvas>
+      <div class="hero-grain" aria-hidden="true"></div>
+      <div class="hero-inner">
+        <p class="eyebrow hero-eyebrow"><span class="pulse" aria-hidden="true"></span> An open agentic website · MVP Profile 0.3</p>
+        <h1 id="hero-title" class="hero-title">
+          <span class="line"><span class="word">One</span> <span class="word">page.</span></span>
+          <span class="line line-italic"><span class="word">Every</span> <span class="word morph-word" data-words="reader.|grandmother.|newcomer.|language.|reader.">reader.</span></span>
+        </h1>
+        <div class="hero-foot">
+          <p class="hero-lede">Liquid is an agent network that runs in your browser and reshapes a public page for the person reading it: their language, their eyes, their time. It never changes a number.</p>
+          <a class="btn btn-primary magnetic" href="#demo" data-cursor="Go"><span>Reshape a real page</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </div>
+      </div>
+      <div class="hero-scroll" aria-hidden="true"><span>Scroll</span><i></i></div>
+    </section>
+
+    <!-- MARQUEE -->
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee-track">
+        <span>Larger type</span><b>✦</b><span>Українською</span><b>✦</b><span>Plain words</span><b>✦</b><span>بالعربية</span><b>✦</b><span>Two-minute version</span><b>✦</b><span>High contrast</span><b>✦</b><span>Dyslexia-friendly</span><b>✦</b><span>En español</span><b>✦</b><span>Numbers locked</span><b>✦</b>
+      </div>
+    </div>
+
+    <!-- PROBLEM -->
+    <section id="problem" class="problem" aria-labelledby="problem-title">
+      <p class="eyebrow">01 — The problem</p>
+      <h2 id="problem-title" class="split-reveal big-statement">Public pages are written once, for nobody in particular. Then everyone has to read them.</h2>
+      <div class="stats">
+        <article class="stat">
+          <p class="stat-num"><span data-count="54">0</span><sup>%</sup></p>
+          <p class="stat-label">of U.S. adults read below a sixth-grade level.</p>
+          <p class="stat-src">APM Research Lab, analysis of the PIAAC survey, 2020</p>
+        </article>
+        <article class="stat">
+          <p class="stat-num"><span data-count="1.3" data-decimals="1">0</span><sup>bn</sup></p>
+          <p class="stat-label">people live with a significant disability, one in six of us.</p>
+          <p class="stat-src">World Health Organization, 2023</p>
+        </article>
+        <article class="stat">
+          <p class="stat-num"><span data-count="304">0</span><sup>m</sup></p>
+          <p class="stat-label">people live outside the country they were born in, reading forms in a second language.</p>
+          <p class="stat-src">UN DESA International Migrant Stock, 2024</p>
+        </article>
+      </div>
+      <p class="problem-coda split-reveal">Chatbots answer questions about a page. Liquid does something else: <em>it changes the page itself.</em></p>
+    </section>
+
+    <!-- MORPH: pinned scroll story -->
+    <section id="morph" class="morph" aria-labelledby="morph-title">
+      <div class="morph-pin">
+        <div class="morph-side">
+          <p class="eyebrow">02 — Same facts, different reader</p>
+          <h2 id="morph-title" class="morph-title">Scroll to change<br>who is reading.</h2>
+          <ol class="morph-readers" aria-label="Readers">
+            <li data-i="0" class="is-on"><span>00</span>As published</li>
+            <li data-i="1"><span>01</span>78, eyesight fading</li>
+            <li data-i="2"><span>02</span>Just arrived from Kyiv</li>
+            <li data-i="3"><span>03</span>Two minutes, on a phone</li>
+            <li data-i="4"><span>04</span>Reads Arabic</li>
+          </ol>
+          <p class="morph-note">Illustrations of what the network does to one section. Watch the numbers: the fact lock keeps every one.</p>
+        </div>
+        <div class="morph-stage" aria-live="off">
+          <div class="morph-card" data-variant="0"></div>
+          <div class="morph-progress" aria-hidden="true"><i></i></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- NETWORK -->
+    <section id="network" class="network" aria-labelledby="network-title">
+      <p class="eyebrow">03 — Inside the network</p>
+      <h2 id="network-title" class="split-reveal big-statement">Three agents, one page, your model. No server.</h2>
+      <div class="net-grid">
+        <div class="net-diagram" aria-hidden="true">
+          <svg viewBox="0 0 640 520" class="net-svg">
+            <defs>
+              <linearGradient id="g-edge" x1="0" x2="1"><stop offset="0" stop-color="#7c6cff"/><stop offset="1" stop-color="#d4ff3a"/></linearGradient>
+              <radialGradient id="g-node"><stop offset="0" stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+            </defs>
+            <g class="net-edges">
+              <path d="M320 120 C 220 190, 170 230, 150 300"/>
+              <path d="M320 120 C 420 190, 470 230, 490 300"/>
+              <path d="M150 300 C 220 380, 260 410, 320 430"/>
+              <path d="M490 300 C 420 380, 380 410, 320 430"/>
+              <path d="M320 120 L 320 430" class="dash"/>
+              <path d="M320 120 C 470 80, 560 90, 600 60" class="dash"/>
+            </g>
+            <g class="net-nodes">
+              <g transform="translate(320 120)"><circle r="56" class="halo"/><circle r="38"/><text y="5">liquid</text></g>
+              <g transform="translate(150 300)"><circle r="46" class="halo"/><circle r="30"/><text y="5">typesetter</text></g>
+              <g transform="translate(490 300)"><circle r="46" class="halo"/><circle r="30"/><text y="5">plain_writer</text></g>
+              <g transform="translate(320 430)" class="site"><rect x="-86" y="-30" width="172" height="60" rx="30"/><text y="5">the page · fact lock</text></g>
+              <g transform="translate(600 60)" class="peer"><rect x="-70" y="-22" width="140" height="44" rx="22"/><text y="5">other sites</text></g>
+            </g>
+          </svg>
+        </div>
+        <ol class="net-steps">
+          <li><h3>Published as data</h3><p>The whole network is one public file, <a href="./liquid.network.json" target="_blank" rel="noopener"><code>liquid.network.json</code></a>, listed in <a href="./agent-manifest.json" target="_blank" rel="noopener"><code>agent-manifest.json</code></a>. Anyone can read it, fork it or run it.</p></li>
+          <li><h3>Runs in your tab</h3><p>The runtime loads the network and runs the agent loop in your browser. The model is yours: pick a provider and key in the engine room. This site pays for nothing and sees nothing.</p></li>
+          <li><h3>Acts through the page</h3><p>Agents don't touch the DOM. The page registers four typed actions: <code>read_page</code>, <code>apply_lens</code>, <code>rewrite_sections</code>, <code>reset_page</code>. Every one is undoable.</p></li>
+          <li><h3>The fact lock</h3><p>Every amount, date, hour and phone number is locked. A rewrite that drops or changes one is refused by the page's own code, not by a prompt, and the writer has to fix it.</p></li>
+          <li><h3>Callable by any site</h3><p>Another agentic site can add <code>…/liquid</code> to its tools and send a text plus a reader. Liquid adapts it in that visitor's browser, on their key.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- LIVE DEMO -->
+    <section id="demo" class="demo" aria-labelledby="demo-title">
+      <div class="demo-head">
+        <p class="eyebrow">04 — Live</p>
+        <h2 id="demo-title" class="split-reveal big-statement">This page is real. Tell it who you are.</h2>
+      </div>
+      <div class="demo-grid">
+        <div class="demo-doc-wrap">
+          <div class="doc-chrome" aria-hidden="true"><i></i><i></i><i></i><span>marrowpoint.city/heat-relief</span></div>
+          <article id="doc" class="doc" aria-label="Winter Heat Relief Program page" aria-live="polite"></article>
+        </div>
+        <aside class="demo-side" aria-label="Reshape the page">
+          <form class="dock" id="dock" autocomplete="off">
+            <p class="dock-title">Who is reading?</p>
+            <div class="dock-chips" role="group" aria-label="Try a reader">
+              <button type="button" class="chip" data-preview="elderly" data-reader="I'm 78 and my eyes are not what they were. Make this easier to read.">👵 78, eyes fading</button>
+              <button type="button" class="chip" data-preview="ukrainian" data-reader="Я щойно переїхала з України, англійську знаю погано. Що мені робити?">🇺🇦 Just arrived</button>
+              <button type="button" class="chip" data-preview="rush" data-reader="I have two minutes on my phone. Just tell me what to do.">⏱ 2 minutes</button>
+              <button type="button" class="chip" data-reader="I have dyslexia and long paragraphs lose me.">🔤 Dyslexia</button>
+              <button type="button" class="chip" data-reader="وصلني إشعار بقطع التدفئة أمس. ماذا أفعل أولاً؟">🔥 Shut-off notice</button>
+            </div>
+            <div class="dock-row">
+              <label class="sr-only" for="dock-input">Describe yourself, in any language</label>
+              <input id="dock-input" class="dock-input" name="reader" maxlength="400" placeholder="Describe yourself, in any language…">
+              <button class="dock-go magnetic" type="submit" data-cursor="Shape"><span>Reshape</span></button>
+              <button class="dock-reset" type="button" id="dock-reset" title="Back to the published page">Original</button>
+            </div>
+            <p class="dock-status" id="dock-status" role="status">Connecting the agent network…</p>
+      </form>
+          <p class="liquid-says" id="liquid-says" aria-live="polite" hidden></p>
+          <div class="pulse-card">
+            <div class="pulse-head">
+              <p class="eyebrow">Agents at work</p>
+              <span class="pulse-state" id="pulse-state">idle</span>
+            </div>
+            <canvas id="agent-graph" class="agent-graph" aria-hidden="true"></canvas>
+            <ol class="pulse-log" id="pulse-log" aria-live="polite"></ol>
+          </div>
+        </aside>
+      </div>
+
+    </section>
+
+    <!-- CALL -->
+    <section id="call" class="call" aria-labelledby="call-title">
+      <p class="eyebrow">05 — For builders</p>
+      <h2 id="call-title" class="split-reveal big-statement">Make your agents speak to every reader.</h2>
+      <div class="call-grid">
+        <div class="call-card">
+          <h3>Call Liquid from your network</h3>
+          <p>Add Liquid's network URL to an agent's <code>tools</code> and its origin to <code>allowed_peers</code>. Your visitor approves the call on a consent card; Liquid runs in their browser on their key and returns the adapted text.</p>
+          <pre class="code"><code><span class="c">// your-network.hocon</span>
+"tools": [
+  "<span class="s" data-network-url>https://…/liquid</span>"
+]
+<span class="c">// agent-manifest.json</span>
+"allowed_peers": ["<span class="s" data-network-origin>https://…</span>"]</code></pre>
+        </div>
+        <div class="call-card">
+          <h3>Fork the lens</h3>
+          <p>The fact lock and the lens are ordinary site actions. Copy <code>site-actions.js</code>, point it at your own content, and your page reshapes itself too. Everything here is open source.</p>
+          <ul class="call-links">
+            <li><a href="./liquid.network.json" target="_blank" rel="noopener">liquid.network.json <span>↗</span></a></li>
+            <li><a href="./agent-manifest.json" target="_blank" rel="noopener">agent-manifest.json <span>↗</span></a></li>
+            <li><a href="./site-actions.js" target="_blank" rel="noopener">site-actions.js <span>↗</span></a></li>
+            <li><a href="./runtime/index.js" target="_blank" rel="noopener">browser runtime <span>↗</span></a></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-big" aria-hidden="true">Liquid</div>
+    <div class="footer-row">
+      <p>Built for the Open Agentic Web Challenge. Marrow Point and its program are fictional; the network is real.</p>
+      <p>Your messages and this page's text go only to the model provider you choose.</p>
+    </div>
+  </footer>
+
+  <!-- ENGINE ROOM: the runtime's own chat, agent panel and model settings -->
+  <div class="engine" id="engine" aria-hidden="true">
+    <div class="engine-scrim" data-close-engine></div>
+    <aside class="engine-panel" role="dialog" aria-modal="true" aria-labelledby="engine-title">
+      <div class="engine-top">
+        <div>
+          <p class="eyebrow">Engine room</p>
+          <h2 id="engine-title">Your model, your key, the raw chat.</h2>
+        </div>
+        <button class="engine-close" type="button" data-close-engine aria-label="Close the engine room">✕</button>
+      </div>
+      <p class="engine-note">Liquid runs on the model you choose. Your key stays in this browser and goes only to that provider. Open <b>⚙ AI model settings</b> below, or use Connect with Otari or OpenRouter.</p>
+      <p id="assistant-status" role="status">Loading the runtime…</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div data-ns-slot="settings"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</body>
+</html>

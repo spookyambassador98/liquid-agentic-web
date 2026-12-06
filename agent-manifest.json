@@ -1,0 +1,61 @@
+{
+  "brand": "Liquid",
+  "networks": [
+    {
+      "name": "liquid",
+      "front_man": "liquid",
+      "hocon": "./liquid.network.json",
+      "description": "Reshapes the Winter Heat Relief page for whoever is reading it: their language, reading level, eyesight, time and device, without ever changing a number.",
+      "tags": ["agentified-website", "accessibility", "plain-language", "translation", "adaptive-ui"],
+      "sample_queries": [
+        "I'm 78 and my eyes are not what they were. Make this easier to read.",
+        "Я щойно переїхала з України, англійську знаю погано. Що мені робити?",
+        "I have two minutes on my phone. Just tell me what to do.",
+        "I have dyslexia and long paragraphs lose me.",
+        "I got a shut-off notice yesterday. What do I do first?",
+        "Can you approve my application or tell me if I'll get the money?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "liquid",
+    "front_man": "liquid",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": { "primary": "#1b1bff" },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      { "network": "liquid", "front_man": "liquid", "aliases": ["liquid"], "url": "liquid" }
+    ],
+    "imports": [],
+    "link_updates": { "mode": "browser-local" }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": ["read_page", "apply_lens", "rewrite_sections", "reset_page"]
+  }
+}

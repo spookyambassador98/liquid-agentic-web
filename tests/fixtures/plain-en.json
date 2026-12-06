@@ -1,0 +1,13 @@
+{
+  "headline": "Help paying for heat this winter",
+  "lens": { "reader": "78, eyesight fading", "type_scale": "xlarge", "density": "airy", "contrast": "high", "font": "sans", "lang": "en", "order": ["amounts", "apply", "documents", "eligibility", "deadline", "overview", "after"], "highlight": ["amounts", "apply"], "collapse": ["after"] },
+  "sections": [
+    { "id": "overview", "title": "What this is", "text": "The city can help pay for heating your home this winter, 2026–27.\nThe winter runs from 1 December 2026 to 31 March 2027.\nThe money goes straight to your heating company. You do not pay tax on it.\nGot help in 2025–26? You need to apply again." },
+    { "id": "eligibility", "title": "Can I get it?", "text": "- You have lived in Marrow Point for 6 months or more.\n- You pay for your heat, or your rent includes heat.\n- Your home's total income each month is under the limit:\n- 1 person: $2,430\n- 2 people: $3,178\n- 3 people: $3,926\n- 4 people: $4,674\n- Each extra person: add $748\nWhere you are from does not matter. Nobody asks." },
+    { "id": "amounts", "title": "How much money you can get", "text": "Most homes get $420.\nYou get $640 if someone in your home is 65 or older, has a disability, or is a child under 6.\nDid you get a letter in the last 14 days saying your heat will be cut off? Then you can also ask for up to $1,200 more." },
+    { "id": "documents", "title": "What to bring", "text": "- Photo ID. Any country. Old ones are fine.\n- Something with your Marrow Point address, like a bill.\n- Proof of your money for the last 30 days. No money? Sign a form saying so.\n- Your last heating bill.\nPhone photos are fine." },
+    { "id": "apply", "title": "How to ask for it", "text": "1. Call 555-0142. Monday to Friday, 8:30 to 17:00.\n2. Or visit City Hall, Room 114, 22 Harbor Street.\n3. Or apply online on the City website.\nFree help in 14 languages. Hard of hearing? Call 711." },
+    { "id": "deadline", "title": "When to apply", "text": "Apply before 31 March 2027, 17:00.\nYou get an answer in about 15 working days.\nIf your heat is about to be cut off: an answer in 48 hours." },
+    { "id": "after", "title": "After you get an answer", "text": "Yes? The money reaches your heating company in 10 working days.\nNo? You can ask again within 30 days. Bring someone to help if you like." }
+  ]
+}

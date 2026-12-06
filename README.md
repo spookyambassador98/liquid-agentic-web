@@ -1,0 +1,67 @@
+# Liquid — one page, every reader
+
+Liquid is an **open agentic website**: a public page that publishes its own agent network as JSON, runs it in the visitor's browser on the visitor's own model, and uses it to **reshape the page itself** for whoever is reading: their language, reading level, eyesight, time and device. It never changes a number.
+
+It was built for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/) and follows the [Minimum Viable Specification for a Worldwide Agentic Web](https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/worldwide_agentic_web_mvp_spec.md) (MVP Profile 0.3).
+
+The demo page is a city's Winter Heat Relief program: a dense public-services page of the kind that people who most need it find hardest to read. Marrow Point and its program are fictional; the network is real.
+
+## Why
+
+Public pages are written once, for nobody in particular. About 54% of U.S. adults read below a sixth-grade level (APM Research Lab, 2020), 1.3 billion people live with a significant disability (WHO, 2023), and 304 million people live outside the country they were born in (UN DESA, 2024). Chatbots answer questions *about* a page; the page itself stays the same for everyone.
+
+Liquid takes the hint at the end of spec section 7, *"agents auto redesigning a web page as it is being used"*, and makes it safe for pages where getting a number wrong hurts someone.
+
+## How it works
+
+| Piece | File |
+| --- | --- |
+| Agent manifest (network, front agent, router, peer policy, actions) | [`agent-manifest.json`](agent-manifest.json) |
+| Network definition, resolved JSON (from the HOCON source) | [`liquid.network.json`](liquid.network.json) ← [`liquid.hocon`](liquid.hocon) |
+| Browser runtime (agentify-website copy of nsDeploy, unchanged) | [`runtime/`](runtime/) |
+| Site actions: the only way agents change the page | [`site-actions.js`](site-actions.js) → [`js/app.js`](js/app.js) |
+| Fact lock | [`js/content.js`](js/content.js) (`lockedFacts`, `missingFacts`) |
+| Live agent graph, driven by the runtime's trace bus | [`js/agent-graph.js`](js/agent-graph.js) |
+| Peer-link map, discovery files, action bridge | `links.json`, `.well-known/`, `agent-mcp.json`, `bridge/` |
+
+**Three agents.** `liquid` (front agent) reads the page and the reader, then asks two specialists at once: `typesetter` sets the layout lens, `plain_writer` rewrites the words.
+
+**Four site actions.** `read_page` (read), `apply_lens` (write), `rewrite_sections` (write), `reset_page` (write). All are undoable. The lens is a typed set of design tokens (scale, density, contrast, motion, font, palette, language direction, section order, folds, highlights, steps), so agents never touch raw styles or the DOM.
+
+**The fact lock.** Every number in the published page (amounts, dates, hours, phone numbers, limits) is locked. `rewrite_sections` refuses any section whose rewrite drops or changes one, in the page's own code, not in a prompt. The writer gets the missing numbers back and must fix them. It understands thousands separators, Arabic-Indic digits and 12-hour times, so translation is free to change everything except the facts.
+
+**Your model, your key.** Open the engine room to pick a provider (hosted Otari by default, OpenRouter, OpenAI and other OpenAI-compatible routers) or use Connect with Otari / OpenRouter. The key stays in the browser and is sent only to that provider. Without a model, three readers show a saved sample result that still passes through the fact lock, and the page says so.
+
+**Callable by other sites.** Any agentic site can add `https://<host>/liquid` to an agent's `tools` and send a text plus a description of the reader. Liquid runs in that visitor's browser on their key and returns the adapted text with every number intact.
+
+## Run it locally
+
+Needs Node.js 22+. From this folder:
+
+```shell
+node tools/serve_site.mjs . --port 8080        # or any static server that sends CORS on the JSON files
+```
+
+Open http://127.0.0.1:8080/, scroll to **Live**, open **Engine room** to add a model, then pick a reader.
+
+To rebuild the network after editing `liquid.hocon`, use the agentify-website skill's build script from the [agentic-web repo](https://github.com/cognizant-ai-labs/agentic-web):
+
+```shell
+node <agentic-web>/skills/agentify-website/scripts/build_network.mjs liquid.hocon --manifest agent-manifest.json --check
+```
+
+## Tests
+
+```shell
+node --test "tests/*.test.mjs"
+```
+
+They check the fact lock (separators, scripts, times), every lens and rewrite rule, that all illustrations and previews keep every locked number, that the actions register with the runtime's own registry, and that the network matches the manifest. `tests/mock-llm.mjs` is a scripted OpenAI-compatible endpoint that plays the three agents end to end, including a rewrite the fact lock refuses, so the page can be checked in a browser without a key.
+
+## Hosting
+
+Any static host. Serve `agent-manifest.json`, `liquid.network.json`, `links.json`, `agent-mcp.json` and `.well-known/*` with `Access-Control-Allow-Origin: *` (GitHub Pages does this by default). Use HTTPS.
+
+## Credits and license
+
+Runtime: nsDeploy browser runtime as patched by the agentify-website skill, Apache-2.0 (`runtime/LICENSE.txt`). Motion: GSAP and Lenis (MIT/standard licenses, in `vendor/`). Fonts: Fraunces, Inter Tight, JetBrains Mono (SIL OFL). Everything else in this repository: Apache-2.0.

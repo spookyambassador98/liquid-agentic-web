@@ -1,0 +1,241 @@
+// Boots the browser runtime and connects it to the page.
+//
+// The runtime's own chat, agent panel and model settings live in the engine room. The
+// dock under the live page sends the visitor's words to the same engine, so both share
+// one conversation, one consent policy and one key. The page keeps working when the
+// runtime fails to load.
+import { App } from "./js/app.js";
+import { AgentGraph } from "./js/agent-graph.js";
+
+const $ = (s) => document.querySelector(s);
+
+class Liquid {
+  static engine = null;
+  static busy = false;
+
+  static async start() {
+    Liquid.wireEngineRoom();
+    Liquid.wireDock();
+    const status = $("#assistant-status");
+    const siteBase = new URL("./", import.meta.url).href;
+    Liquid.fillNetworkUrl(siteBase);
+    try {
+      const { boot } = await import("./runtime/index.js");
+      const booted = await boot("#agent-app", {
+        originUrl: siteBase,
+        sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href,
+      });
+      const engine = booted.engine;
+      Liquid.engine = engine;
+      window.LiquidEngine = engine;
+      // Consent cards render in the runtime's chat, so show the engine room while one waits.
+      const defaultConsent = engine.onConsent;
+      engine.onConsent = async (info) => {
+        Liquid.openEngine();
+        return defaultConsent(info);
+      };
+      Liquid.graph = new AgentGraph($("#agent-graph"), engine.trace, {
+        onLog: Liquid.log,
+        onState: Liquid.setPulse,
+      });
+      App.page.on((kind, detail) => {
+        if (kind === "refused") {
+          Liquid.graph.lockFlash();
+          for (const r of detail) Liquid.log("fact lock", `refused "${r.id}"${r.missing ? `: it lost ${r.missing.join(", ")}` : ""}. Sent back to the writer.`, "lock");
+        }
+        if (kind === "rewrite") Liquid.log("fact lock", `${detail.length} section${detail.length > 1 ? "s" : ""} passed: every number kept`, "lock");
+      });
+      const ready = Liquid.hasModel();
+      $(".nav-engine")?.classList.toggle("is-ready", ready);
+      status.textContent = ready
+        ? "Agent network loaded. Your model is connected."
+        : "Agent network loaded. Add a model below to run it.";
+      Liquid.setDock(ready
+        ? "Ready. Pick a reader or describe yourself. The agents run in this tab, on your model."
+        : null);
+      if (!ready) Liquid.needModelMessage();
+      if (ready && sessionStorage.getItem("liquid-return") === "demo") {
+        sessionStorage.removeItem("liquid-return");
+        setTimeout(() => document.querySelector("#demo")?.scrollIntoView({ behavior: "smooth" }), 600);
+      }
+      return engine;
+    } catch (error) {
+      console.error("Runtime failed to load", error);
+      status.textContent = "The agent runtime could not load. The page itself still works.";
+      Liquid.setDock("The agent runtime could not load in this browser. The page itself still works.");
+      return null;
+    }
+  }
+
+  static hasModel() {
+    const e = Liquid.engine;
+    if (!e) return false;
+    return Boolean(e.mockLLM || e.publisherFundedLLM || (e.byokKey && e.byokKey !== "demo"));
+  }
+
+  // ---- engine room ------------------------------------------------------------------
+
+  static wireEngineRoom() {
+    for (const b of document.querySelectorAll("[data-open-engine]")) b.addEventListener("click", () => Liquid.openEngine());
+    for (const b of document.querySelectorAll("[data-close-engine]")) b.addEventListener("click", () => Liquid.closeEngine());
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("#engine").classList.contains("is-open")) Liquid.closeEngine(); });
+  }
+
+  static openEngine({ settings = false } = {}) {
+    const engineEl = $("#engine");
+    if (engineEl.classList.contains("is-open")) return;
+    Liquid.lastFocus = document.activeElement;
+    engineEl.classList.add("is-open");
+    engineEl.setAttribute("aria-hidden", "false");
+    window.LiquidScroll?.stop();
+    if (settings) {
+      const details = engineEl.querySelector("[data-ns-slot='settings'] details");
+      if (details) details.open = true;
+    }
+    setTimeout(() => engineEl.querySelector(".engine-close")?.focus(), 50);
+  }
+
+  static closeEngine() {
+    const engineEl = $("#engine");
+    engineEl.classList.remove("is-open");
+    engineEl.setAttribute("aria-hidden", "true");
+    window.LiquidScroll?.start();
+    Liquid.lastFocus?.focus?.();
+  }
+
+  // ---- dock ---------------------------------------------------------------------------
+
+  static wireDock() {
+    const form = $("#dock");
+    // On a phone the dock floats over the page while the live demo is on screen.
+    new IntersectionObserver(([entry]) => document.body.classList.toggle("demo-in-view", entry.isIntersecting), { rootMargin: "-30% 0px -10% 0px" })
+      .observe($("#demo"));
+    const input = $("#dock-input");
+    for (const chip of document.querySelectorAll(".chip")) {
+      chip.addEventListener("click", () => {
+        input.value = chip.dataset.reader;
+        for (const c of document.querySelectorAll(".chip")) c.classList.toggle("is-active", c === chip);
+        if (!Liquid.hasModel() && chip.dataset.preview) Liquid.preview(chip.dataset.preview);
+        else form.requestSubmit();
+      });
+    }
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = input.value.trim();
+      if (text) Liquid.reshape(text);
+    });
+    $("#dock-reset").addEventListener("click", () => {
+      App.page.reset();
+      Liquid.say("");
+      Liquid.engine?.resetHistory();
+      for (const c of document.querySelectorAll(".chip")) c.classList.remove("is-active");
+      Liquid.log("page", "back to the published original");
+    });
+  }
+
+  static setDock(text) {
+    const s = $("#dock-status");
+    if (text !== null) s.textContent = text;
+  }
+
+  static needModelMessage() {
+    const s = $("#dock-status");
+    s.textContent = "No model connected yet: the first three readers show a sample result. To run the agents live on your own words, connect a model in the ";
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = "engine room";
+    b.addEventListener("click", () => { sessionStorage.setItem("liquid-return", "demo"); Liquid.openEngine({ settings: true }); });
+    s.append(b, document.createTextNode(". Your key stays in this browser. Otari and OpenRouter can connect without copying a key."));
+  }
+
+  static async reshape(text) {
+    if (Liquid.busy) return;
+    if (!Liquid.engine) { Liquid.setDock("The agent runtime is still loading. Try again in a moment."); return; }
+    if (!Liquid.hasModel()) { Liquid.needModelMessage(); sessionStorage.setItem("liquid-return", "demo"); Liquid.openEngine({ settings: true }); return; }
+    Liquid.busy = true;
+    const go = $(".dock-go");
+    go.disabled = true;
+    go.classList.add("is-busy");
+    Liquid.say("");
+    Liquid.setDock("Liquid is reading the page and you…");
+    const started = performance.now();
+    try {
+      const result = await Liquid.engine.runTurn(text);
+      const secs = ((performance.now() - started) / 1000).toFixed(1);
+      Liquid.say(result.text || "");
+      Liquid.setDock(`Done in ${secs}s. Every number on the page is the published one. Try another reader, or press Original.`);
+    } catch (error) {
+      console.error(error);
+      Liquid.setPulse("error");
+      Liquid.setDock(`The agents stopped: ${String(error?.message || error).slice(0, 200)}`);
+    } finally {
+      Liquid.busy = false;
+      go.disabled = false;
+      go.classList.remove("is-busy");
+    }
+  }
+
+  // Without a model, three readers show a saved sample result through the same page
+  // operations the agents use (so the fact lock still checks it). No model is called,
+  // and the page says so.
+  static async preview(name) {
+    try {
+      Liquid.previews = Liquid.previews || await (await fetch(new URL("./js/previews.json", import.meta.url))).json();
+      const p = Liquid.previews[name];
+      App.page.reset();
+      App.page.applyLens(p.lens);
+      const r = App.page.rewriteSections({ headline: p.headline, sections: p.sections });
+      Liquid.log("preview", "sample result, no model was called");
+      Liquid.say(p.say);
+      const s = $("#dock-status");
+      s.textContent = `Preview: a sample result${r.ok ? ", checked by the fact lock" : ""}. To run the agents live on your own words, connect a model in the `;
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = "engine room";
+      b.addEventListener("click", () => { sessionStorage.setItem("liquid-return", "demo"); Liquid.openEngine({ settings: true }); });
+      s.append(b, document.createTextNode("."));
+    } catch (error) {
+      console.error(error);
+      Liquid.needModelMessage();
+    }
+  }
+
+  static say(text) {
+    const box = $("#liquid-says");
+    const clean = String(text).replace(/[*_#`>]/g, "").trim();
+    box.hidden = !clean;
+    box.textContent = clean;
+    if (clean && window.gsap) window.gsap.fromTo(box, { y: 20, opacity: 0, filter: "blur(8px)" }, { y: 0, opacity: 1, filter: "blur(0px)", duration: 0.8, ease: "expo.out" });
+  }
+
+  static log(who, what, cls = "") {
+    const list = $("#pulse-log");
+    const li = document.createElement("li");
+    if (cls) li.className = cls;
+    const b = document.createElement("b");
+    b.textContent = who;
+    const span = document.createElement("span");
+    span.textContent = what;
+    li.append(b, span);
+    list.prepend(li);
+    while (list.children.length > 40) list.lastChild.remove();
+    if (window.gsap) window.gsap.from(li, { x: -16, opacity: 0, duration: 0.5, ease: "expo.out" });
+  }
+
+  static setPulse(state) {
+    const s = $("#pulse-state");
+    s.textContent = state === "live" ? "agents running" : state;
+    s.classList.toggle("is-live", state === "live");
+    s.classList.toggle("is-error", state === "error");
+  }
+
+  static fillNetworkUrl(siteBase) {
+    const url = new URL("liquid", siteBase).href;
+    for (const n of document.querySelectorAll("[data-network-url]")) n.textContent = url;
+    for (const n of document.querySelectorAll("[data-network-origin]")) n.textContent = new URL(siteBase).origin;
+  }
+}
+
+if (typeof window !== "undefined") {
+  await Liquid.start();
+}

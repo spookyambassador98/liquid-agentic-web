@@ -1,0 +1,196 @@
+// Renders the civic document and animates every change: sections glide to their new
+// order (GSAP Flip), typography morphs through CSS custom properties, and rewritten text
+// dissolves and re-forms word by word. Locked facts glow so the visitor can see that
+// numbers survived the rewrite.
+import { PAGE } from "./content.js";
+
+const FACT_RE = /([$€£]?\d[\d,.:\-  ]*\d%?|[$€£]?\d%?|[٠-٩۰-۹]+)/g;
+
+function el(tag, cls, text) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+// Text with locked numbers wrapped in <span class="fact">.
+function factText(parent, text) {
+  let last = 0;
+  for (const match of text.matchAll(FACT_RE)) {
+    if (match.index > last) parent.append(document.createTextNode(text.slice(last, match.index)));
+    const fact = el("span", "fact", match[0]);
+    parent.append(fact);
+    last = match.index + match[0].length;
+  }
+  if (last < text.length) parent.append(document.createTextNode(text.slice(last)));
+}
+
+// Plain text with optional "- " bullets and "1. " steps, built without innerHTML.
+function bodyNodes(text) {
+  const frag = document.createDocumentFragment();
+  let list = null;
+  for (const raw of String(text).split(/\n+/)) {
+    const line = raw.trim();
+    if (!line) continue;
+    const bullet = line.match(/^(?:[-•*]|\d+[.)])\s+(.*)$/);
+    if (bullet) {
+      const ordered = /^\d/.test(line);
+      if (!list || list.dataset.ordered !== String(ordered)) {
+        list = el(ordered ? "ol" : "ul", "doc-list");
+        list.dataset.ordered = String(ordered);
+        frag.append(list);
+      }
+      const li = el("li");
+      factText(li, bullet[1]);
+      list.append(li);
+    } else {
+      list = null;
+      const p = el("p");
+      factText(p, line);
+      frag.append(p);
+    }
+  }
+  return frag;
+}
+
+function wrapWords(container) {
+  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+  const texts = [];
+  while (walker.nextNode()) texts.push(walker.currentNode);
+  for (const node of texts) {
+    if (node.parentElement?.classList.contains("fact")) {
+      node.parentElement.classList.add("w");
+      continue;
+    }
+    const frag = document.createDocumentFragment();
+    for (const part of node.textContent.split(/(\s+)/)) {
+      if (!part) continue;
+      if (/^\s+$/.test(part)) frag.append(document.createTextNode(part));
+      else frag.append(el("span", "w", part));
+    }
+    node.replaceWith(frag);
+  }
+  return container.querySelectorAll(".w");
+}
+
+export class DocView {
+  constructor(root, app) {
+    this.root = root;
+    this.app = app;
+    this.nodes = new Map();
+    this.build();
+    app.on((kind, detail) => this.update(kind, detail));
+  }
+
+  build() {
+    const { root } = this;
+    root.textContent = "";
+    const head = el("header", "doc-head");
+    head.append(el("p", "doc-agency", PAGE.agency));
+    this.titleNode = el("h3", "doc-title", PAGE.title);
+    head.append(this.titleNode);
+    const meta = el("div", "doc-meta");
+    meta.append(el("span", "doc-updated", `Updated ${PAGE.updated}`));
+    this.readerBadge = el("span", "doc-reader");
+    this.readerBadge.hidden = true;
+    meta.append(this.readerBadge);
+    head.append(meta);
+    root.append(head);
+    this.list = el("div", "doc-sections");
+    root.append(this.list);
+    PAGE.sections.forEach((section, index) => {
+      const node = el("section", "doc-sec");
+      node.dataset.id = section.id;
+      const bar = el("div", "doc-sec-bar");
+      const num = el("span", "doc-num", String(index + 1).padStart(2, "0"));
+      const h = el("h4", "doc-sec-title");
+      const toggle = el("button", "doc-toggle", "Show");
+      toggle.type = "button";
+      toggle.addEventListener("click", () => this.toggle(section.id));
+      bar.append(num, h, toggle);
+      const body = el("div", "doc-body");
+      const lock = el("span", "doc-lock", "facts locked");
+      node.append(bar, body, lock);
+      this.list.append(node);
+      this.nodes.set(section.id, { node, h, body, num, lock });
+    });
+    this.paint(false, []);
+  }
+
+  toggle(id) {
+    const lens = this.app.lens;
+    const collapse = lens.collapse.includes(id) ? lens.collapse.filter((x) => x !== id) : [...lens.collapse, id];
+    this.app.applyLens({ collapse });
+  }
+
+  update(kind, detail) {
+    if (kind === "refused") return;
+    const changed = kind === "rewrite" ? detail : kind === "reset" ? [...this.nodes.keys()] : [];
+    this.paint(true, changed);
+  }
+
+  paint(animate, changedIds) {
+    const { app, root } = this;
+    const lens = app.lens;
+    const gsap = window.gsap;
+    const Flip = window.Flip;
+    const reduce = lens.motion === "reduced" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const canFlip = animate && gsap && Flip && !reduce;
+    const state = canFlip ? Flip.getState(root.querySelectorAll(".doc-sec, .doc-head, .doc-title"), { props: "fontSize,padding" }) : null;
+
+    // Typography and color are CSS custom properties keyed off these attributes.
+    Object.assign(root.dataset, {
+      scale: lens.type_scale, density: lens.density, contrast: lens.contrast,
+      font: lens.font, palette: lens.palette, motion: lens.motion, steps: String(lens.steps),
+    });
+    root.lang = lens.lang;
+    root.dir = app.isRtl() ? "rtl" : "ltr";
+    this.readerBadge.hidden = !lens.reader;
+    this.readerBadge.textContent = lens.reader ? `Shaped for: ${lens.reader}` : "";
+    const headline = app.headline ? app.headline.title : PAGE.title;
+    if (this.titleNode.textContent !== headline) this.titleNode.textContent = headline;
+
+    lens.order.forEach((id, index) => {
+      const view = app.sectionView(id);
+      const parts = this.nodes.get(id);
+      this.list.append(parts.node); // moves it to its new place
+      parts.num.textContent = String(index + 1).padStart(2, "0");
+      parts.node.classList.toggle("is-collapsed", view.collapsed);
+      parts.node.classList.toggle("is-highlight", view.highlighted);
+      parts.node.classList.toggle("is-rewritten", view.rewritten);
+      parts.node.querySelector(".doc-toggle").textContent = view.collapsed ? "Show" : "Hide";
+      parts.node.querySelector(".doc-toggle").setAttribute("aria-expanded", String(!view.collapsed));
+      const needsText = !parts.body.childNodes.length || changedIds.includes(id);
+      if (needsText) {
+        parts.h.textContent = view.title;
+        parts.body.textContent = "";
+        parts.body.append(bodyNodes(view.text));
+        if (animate && gsap && !reduce) this.liquidIn(parts);
+      }
+    });
+
+    if (canFlip) {
+      Flip.from(state, {
+        duration: 1.1,
+        ease: "expo.inOut",
+        stagger: 0.035,
+        nested: true,
+        absolute: false,
+        onEnter: (els) => gsap.fromTo(els, { opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1, duration: 0.6 }),
+      });
+    }
+  }
+
+  // New words condense out of a blur, like ink settling in water.
+  liquidIn(parts) {
+    const gsap = window.gsap;
+    const words = wrapWords(parts.body);
+    gsap.fromTo(parts.h, { opacity: 0, y: 18, filter: "blur(10px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.9, ease: "expo.out" });
+    gsap.fromTo(words,
+      { opacity: 0, y: 14, filter: "blur(8px)" },
+      { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.7, ease: "power3.out", stagger: { each: 0.008, from: "start" }, delay: 0.15 });
+    const facts = parts.body.querySelectorAll(".fact");
+    gsap.fromTo(facts, { "--glow": 1 }, { "--glow": 0, duration: 2.4, ease: "power2.out", delay: 0.6 });
+    gsap.fromTo(parts.lock, { opacity: 0, x: -8 }, { opacity: 1, x: 0, duration: 0.5, delay: 0.5 });
+  }
+}

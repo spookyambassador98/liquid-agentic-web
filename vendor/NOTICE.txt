@@ -1,0 +1,2 @@
+GSAP (gsap.min.js, ScrollTrigger, Flip, SplitText, CustomEase) is used under the GSAP Standard "no charge" license: https://gsap.com/standard-license
+Lenis is MIT licensed (LICENSE-lenis).

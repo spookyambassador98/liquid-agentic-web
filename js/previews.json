@@ -1,0 +1,199 @@
+{
+ "elderly": {
+  "say": "I made the text much bigger, raised the contrast and put the money and the phone number first. Your next step: call 555-0142.",
+  "headline": "Help paying for heat this winter",
+  "lens": {
+   "reader": "78, eyesight fading",
+   "type_scale": "xlarge",
+   "density": "airy",
+   "contrast": "high",
+   "font": "sans",
+   "lang": "en",
+   "order": [
+    "amounts",
+    "apply",
+    "documents",
+    "eligibility",
+    "deadline",
+    "overview",
+    "after"
+   ],
+   "highlight": [
+    "amounts",
+    "apply"
+   ],
+   "collapse": [
+    "after"
+   ]
+  },
+  "sections": [
+   {
+    "id": "overview",
+    "title": "What this is",
+    "text": "The city can help pay for heating your home this winter, 2026–27.\nThe winter runs from 1 December 2026 to 31 March 2027.\nThe money goes straight to your heating company. You do not pay tax on it.\nGot help in 2025–26? You need to apply again."
+   },
+   {
+    "id": "eligibility",
+    "title": "Can I get it?",
+    "text": "- You have lived in Marrow Point for 6 months or more.\n- You pay for your heat, or your rent includes heat.\n- Your home's total income each month is under the limit:\n- 1 person: $2,430\n- 2 people: $3,178\n- 3 people: $3,926\n- 4 people: $4,674\n- Each extra person: add $748\nWhere you are from does not matter. Nobody asks."
+   },
+   {
+    "id": "amounts",
+    "title": "How much money you can get",
+    "text": "Most homes get $420.\nYou get $640 if someone in your home is 65 or older, has a disability, or is a child under 6.\nDid you get a letter in the last 14 days saying your heat will be cut off? Then you can also ask for up to $1,200 more."
+   },
+   {
+    "id": "documents",
+    "title": "What to bring",
+    "text": "- Photo ID. Any country. Old ones are fine.\n- Something with your Marrow Point address, like a bill.\n- Proof of your money for the last 30 days. No money? Sign a form saying so.\n- Your last heating bill.\nPhone photos are fine."
+   },
+   {
+    "id": "apply",
+    "title": "How to ask for it",
+    "text": "1. Call 555-0142. Monday to Friday, 8:30 to 17:00.\n2. Or visit City Hall, Room 114, 22 Harbor Street.\n3. Or apply online on the City website.\nFree help in 14 languages. Hard of hearing? Call 711."
+   },
+   {
+    "id": "deadline",
+    "title": "When to apply",
+    "text": "Apply before 31 March 2027, 17:00.\nYou get an answer in about 15 working days.\nIf your heat is about to be cut off: an answer in 48 hours."
+   },
+   {
+    "id": "after",
+    "title": "After you get an answer",
+    "text": "Yes? The money reaches your heating company in 10 working days.\nNo? You can ask again within 30 days. Bring someone to help if you like."
+   }
+  ]
+ },
+ "ukrainian": {
+  "say": "Я переклала сторінку українською, спростила текст і поставила на початок, хто може отримати допомогу і як подати заяву. Перший крок: зателефонуйте 555-0142, там є безкоштовна допомога вашою мовою.",
+  "headline": "Допомога з оплатою опалення взимку 2026–27",
+  "lens": {
+   "reader": "щойно з України",
+   "type_scale": "large",
+   "density": "airy",
+   "contrast": "standard",
+   "font": "sans",
+   "palette": "tide",
+   "lang": "uk",
+   "order": [
+    "eligibility",
+    "apply",
+    "documents",
+    "amounts",
+    "deadline",
+    "overview",
+    "after"
+   ],
+   "highlight": [
+    "eligibility",
+    "apply"
+   ],
+   "collapse": []
+  },
+  "sections": [
+   {
+    "id": "overview",
+    "title": "Що це за програма",
+    "text": "Місто Марроу-Пойнт допомагає платити за опалення житла взимку 2026–27.\nСезон триває з 1 грудня 2026 до 31 березня 2027.\nГроші йдуть напряму вашій компанії з опалення. Податок з них не платять.\nЯкщо ви отримували допомогу в сезоні 2025–26, треба подати нову заяву."
+   },
+   {
+    "id": "eligibility",
+    "title": "Хто може отримати",
+    "text": "- Хтось із родини живе в Марроу-Пойнт 6 місяців або довше.\n- Ви платите за опалення, або опалення входить в оренду.\n- Загальний дохід родини на місяць не більший за ліміт:\n- 1 особа: $2,430\n- 2 особи: $3,178\n- 3 особи: $3,926\n- 4 особи: $4,674\n- За кожну наступну особу: плюс $748\nІміграційний статус не важливий і ніде не записується."
+   },
+   {
+    "id": "amounts",
+    "title": "Скільки грошей можна отримати",
+    "text": "Звичайна виплата: $420.\nПідвищена виплата: $640, якщо у родині є людина віком 65 років і старше, людина з інвалідністю або дитина до 6 років.\nЯкщо за останні 14 днів ви отримали лист про відключення опалення, можна також попросити екстрену допомогу до $1,200. Її дають разом з будь-якою виплатою."
+   },
+   {
+    "id": "documents",
+    "title": "Які документи потрібні",
+    "text": "- Документ з фото. Будь-якої країни, навіть прострочений.\n- Підтвердження адреси в Марроу-Пойнт: договір оренди, рахунок або лист із притулку.\n- Підтвердження доходу родини за останні 30 днів. Немає доходу? Підпишіть заяву про це.\n- Останній рахунок за опалення або сторінка договору оренди, де сказано, що опалення включене.\nКопії та фото з телефону підходять."
+   },
+   {
+    "id": "apply",
+    "title": "Як подати заяву",
+    "text": "1. Зателефонуйте 555-0142, з понеділка по п'ятницю, з 8:30 до 17:00.\n2. Або прийдіть у мерію: кімната 114, вулиця Гарбор, 22.\n3. Або подайте заяву онлайн на сайті міста.\nБезкоштовна допомога 14 мовами. Для людей з порушенням слуху: 711.\nОдна заява на родину за сезон."
+   },
+   {
+    "id": "deadline",
+    "title": "Строки",
+    "text": "Заяви приймають до 31 березня 2027, 17:00.\nЗазвичай рішення приходить за 15 робочих днів після всіх документів.\nЕкстрена допомога: рішення за 48 годин.\nРішення прийде листом, а також SMS, якщо ви дали номер."
+   },
+   {
+    "id": "after",
+    "title": "Після рішення",
+    "text": "Якщо так: гроші надійдуть компанії з опалення за 10 робочих днів.\nЯкщо ні: у листі буде причина. Оскаржити можна протягом 30 днів. Можна прийти з другом, родичем або помічником."
+   }
+  ]
+ },
+ "rush": {
+  "say": "Here is the two-minute version: call 555-0142, have your ID and last heating bill ready, apply before 31 March 2027.",
+  "headline": "Heat help: what to do",
+  "lens": {
+   "reader": "2 minutes, on a phone",
+   "type_scale": "large",
+   "density": "regular",
+   "contrast": "standard",
+   "font": "sans",
+   "palette": "moss",
+   "lang": "en",
+   "order": [
+    "apply",
+    "documents",
+    "amounts",
+    "deadline",
+    "eligibility",
+    "overview",
+    "after"
+   ],
+   "collapse": [
+    "overview",
+    "after",
+    "eligibility"
+   ],
+   "highlight": [
+    "apply"
+   ],
+   "steps": true
+  },
+  "sections": [
+   {
+    "id": "apply",
+    "title": "Apply",
+    "text": "Call 555-0142 (Mon–Fri 8:30–17:00) or go to City Hall, Room 114, 22 Harbor Street. Help in 14 languages. Relay: 711."
+   },
+   {
+    "id": "documents",
+    "title": "Have ready",
+    "text": "- Photo ID\n- Proof of address\n- Income for the last 30 days\n- Last heating bill"
+   },
+   {
+    "id": "amounts",
+    "title": "You get",
+    "text": "$420, or $640 if 65+, disability, or a child under 6. Shut-off notice in the last 14 days: up to $1,200 extra."
+   },
+   {
+    "id": "deadline",
+    "title": "By when",
+    "text": "Before 31 March 2027, 17:00. Answer in 15 working days, 48 hours if urgent."
+   },
+   {
+    "id": "eligibility",
+    "title": "Who qualifies",
+    "text": "6 months in the city, you pay for heat, monthly income under: 1 person $2,430; 2 $3,178; 3 $3,926; 4 $4,674; +$748 per extra person."
+   },
+   {
+    "id": "overview",
+    "title": "About",
+    "text": "One payment toward heating, 1 December 2026 to 31 March 2027 (season 2026–27). Paid to your heating company, not taxed. Got it in 2025–26? Apply again."
+   },
+   {
+    "id": "after",
+    "title": "After",
+    "text": "Paid within 10 working days. Refused? Appeal within 30 days."
+   }
+  ]
+ }
+}

@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "liquid"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}

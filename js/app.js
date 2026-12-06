@@ -1,0 +1,219 @@
+// The page object. The page's own controls, the agents (through site-actions.js) and
+// the replay previews all change the document through these same methods, so one set of
+// rules applies to everyone. Operations refuse bad input by returning
+// {ok: false, reason} and change nothing then.
+import { PAGE, lockedFacts, missingFacts } from "./content.js";
+
+export const LENS_OPTIONS = {
+  type_scale: ["compact", "regular", "large", "xlarge"],
+  density: ["airy", "regular", "dense"],
+  contrast: ["standard", "high"],
+  motion: ["full", "reduced"],
+  font: ["serif", "sans", "readable"],
+  palette: ["ink", "ember", "tide", "moss", "paper"],
+};
+
+const RTL_LANGS = new Set(["ar", "he", "fa", "ur", "ps", "yi", "dv", "ku", "sd", "ug"]);
+
+const DEFAULT_LENS = Object.freeze({
+  reader: "",
+  type_scale: "regular",
+  density: "regular",
+  contrast: "standard",
+  motion: "full",
+  font: "serif",
+  palette: "ink",
+  lang: "en",
+  order: PAGE.sections.map((s) => s.id),
+  collapse: [],
+  highlight: [],
+  steps: false,
+});
+
+function clone(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
+export class App {
+  static page = null;
+
+  constructor() {
+    this.lens = clone(DEFAULT_LENS);
+    this.rewrites = {}; // section id -> {title, text}
+    this.headline = null; // {title, subtitle} rewritten header, or null
+    this.history = []; // what changed, newest last, for the page's own log
+    this.listeners = new Set();
+    this.root = null;
+  }
+
+  static sectionIds() {
+    return PAGE.sections.map((s) => s.id);
+  }
+
+  // ---- reading ------------------------------------------------------------------------
+
+  // Signals the browser already exposes. They help the agents choose a lens; nothing here
+  // identifies the visitor. They go to the visitor's own model provider with the page.
+  static browserSignals() {
+    if (typeof window === "undefined") return {};
+    const mq = (q) => (window.matchMedia ? window.matchMedia(q).matches : false);
+    return {
+      languages: (navigator.languages || [navigator.language]).slice(0, 4),
+      prefers_reduced_motion: mq("(prefers-reduced-motion: reduce)"),
+      prefers_more_contrast: mq("(prefers-contrast: more)"),
+      prefers_dark: mq("(prefers-color-scheme: dark)"),
+      viewport_width_px: window.innerWidth,
+      touch_screen: mq("(pointer: coarse)"),
+      local_time: new Date().toTimeString().slice(0, 5),
+    };
+  }
+
+  getState() {
+    return {
+      page: { agency: PAGE.agency, title: PAGE.title, updated: PAGE.updated },
+      sections: PAGE.sections.map((s) => ({
+        id: s.id,
+        title: s.title,
+        text: s.text,
+        locked_facts: lockedFacts(s.text),
+        shown_now: this.rewrites[s.id] ? clone(this.rewrites[s.id]) : "original",
+      })),
+      lens: clone(this.lens),
+      lens_options: LENS_OPTIONS,
+      browser_signals: App.browserSignals(),
+    };
+  }
+
+  // ---- operations ---------------------------------------------------------------------
+
+  checkLens(input) {
+    const ids = App.sectionIds();
+    const next = clone(this.lens);
+    for (const [key, values] of Object.entries(LENS_OPTIONS)) {
+      if (input[key] === undefined) continue;
+      if (!values.includes(input[key])) return { ok: false, field: key, reason: `${key} must be one of ${values.join(", ")}.` };
+      next[key] = input[key];
+    }
+    if (input.reader !== undefined) next.reader = String(input.reader).slice(0, 60);
+    if (input.lang !== undefined) {
+      if (!/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/.test(input.lang)) return { ok: false, field: "lang", reason: "lang must be a language code such as en, uk, ar or es-MX." };
+      next.lang = input.lang;
+    }
+    if (input.order !== undefined) {
+      const seen = new Set(input.order);
+      if (seen.size !== input.order.length || input.order.some((id) => !ids.includes(id))) {
+        return { ok: false, field: "order", reason: `order must list section ids without repeats, from: ${ids.join(", ")}.` };
+      }
+      // Sections left out keep their place after the ones listed.
+      next.order = [...input.order, ...ids.filter((id) => !seen.has(id))];
+    }
+    for (const key of ["collapse", "highlight"]) {
+      if (input[key] === undefined) continue;
+      if (input[key].some((id) => !ids.includes(id))) return { ok: false, field: key, reason: `${key} may only list section ids: ${ids.join(", ")}.` };
+      next[key] = [...new Set(input[key])];
+    }
+    if (next.collapse.length >= ids.length) return { ok: false, field: "collapse", reason: "Keep at least one section open." };
+    if (input.steps !== undefined) next.steps = Boolean(input.steps);
+    return { ok: true, lens: next };
+  }
+
+  applyLens(input) {
+    const check = this.checkLens(input || {});
+    if (!check.ok) return check;
+    this.lens = check.lens;
+    this.log("lens", this.lens.reader || "custom lens");
+    this.emit("lens");
+    return { ok: true, lens: clone(this.lens) };
+  }
+
+  // Each rewrite must keep every locked fact of its section (the fact lock). The whole
+  // call is checked first; a refused section changes nothing, and accepted ones apply.
+  rewriteSections(input) {
+    const ids = App.sectionIds();
+    const accepted = [];
+    const refused = [];
+    const items = Array.isArray(input?.sections) ? input.sections : [];
+    if (!items.length) return { ok: false, field: "sections", reason: "Give at least one section to rewrite." };
+    for (const item of items) {
+      const original = PAGE.sections.find((s) => s.id === item.id);
+      if (!original) {
+        refused.push({ id: item.id, reason: `Unknown section id. Use one of: ${ids.join(", ")}.` });
+        continue;
+      }
+      const text = String(item.text || "").trim();
+      const title = String(item.title || "").trim();
+      if (!text || !title) {
+        refused.push({ id: item.id, reason: "Both title and text are needed." });
+        continue;
+      }
+      const missing = missingFacts(original.text, `${title}\n${text}`);
+      if (missing.length) {
+        refused.push({ id: item.id, reason: `Fact lock: the rewrite dropped or changed ${missing.join(", ")}. Keep every number from the original, written with digits.`, missing });
+        continue;
+      }
+      accepted.push({ id: item.id, title, text });
+    }
+    for (const item of accepted) this.rewrites[item.id] = { title: item.title, text: item.text };
+    if (input?.headline && accepted.length) {
+      this.headline = { title: String(input.headline).slice(0, 120) };
+    }
+    if (accepted.length) {
+      this.log("rewrite", `${accepted.length} section${accepted.length > 1 ? "s" : ""} rewritten, facts locked`);
+      this.emit("rewrite", accepted.map((a) => a.id));
+    }
+    if (refused.length) this.emit("refused", refused);
+    return {
+      ok: refused.length === 0,
+      accepted: accepted.map((a) => a.id),
+      refused,
+      reason: refused.length ? "Some sections were refused by the fact lock; they still show their previous text. Fix and resend only those." : undefined,
+    };
+  }
+
+  reset() {
+    this.lens = clone(DEFAULT_LENS);
+    this.rewrites = {};
+    this.headline = null;
+    this.log("reset", "original page");
+    this.emit("reset");
+    return { ok: true, lens: clone(this.lens) };
+  }
+
+  // ---- plumbing -----------------------------------------------------------------------
+
+  log(kind, text) {
+    this.history.push({ kind, text, at: Date.now() });
+    if (this.history.length > 50) this.history.shift();
+  }
+
+  on(fn) {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  }
+
+  emit(kind, detail) {
+    for (const fn of this.listeners) {
+      try { fn(kind, detail, this); } catch (error) { console.error(error); }
+    }
+  }
+
+  isRtl() {
+    return RTL_LANGS.has(this.lens.lang.split("-")[0]);
+  }
+
+  sectionView(id) {
+    const original = PAGE.sections.find((s) => s.id === id);
+    const rewrite = this.rewrites[id];
+    return {
+      id,
+      title: rewrite ? rewrite.title : original.title,
+      text: rewrite ? rewrite.text : original.text,
+      rewritten: Boolean(rewrite),
+      facts: lockedFacts(original.text),
+      collapsed: this.lens.collapse.includes(id),
+      highlighted: this.lens.highlight.includes(id),
+    };
+  }
+}
+
+App.page = new App();
