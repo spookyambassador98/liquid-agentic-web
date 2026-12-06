@@ -80,6 +80,8 @@ export class DocView {
     this.app = app;
     this.nodes = new Map();
     this.before = false; // true while the visitor looks at the published original
+    this.drafting = new Set(); // sections an agent is writing into right now
+    this.typed = new Set(); // sections whose new text the visitor already watched being typed
     this.build();
     app.on((kind, detail) => this.update(kind, detail));
   }
@@ -100,6 +102,13 @@ export class DocView {
     root.append(head);
     this.list = el("div", "doc-sections");
     root.append(this.list);
+    // The agent's pen: a tag that travels to whatever part of the page is being changed.
+    this.pen = el("div", "agent-pen");
+    this.pen.setAttribute("aria-hidden", "true");
+    this.penWho = el("b", "", "");
+    this.penWhat = el("span", "", "");
+    this.pen.append(el("i"), this.penWho, this.penWhat);
+    root.append(this.pen);
     PAGE.sections.forEach((section, index) => {
       const node = el("section", "doc-sec");
       node.dataset.id = section.id;
@@ -190,7 +199,8 @@ export class DocView {
         parts.h.textContent = view.title;
         parts.body.textContent = "";
         parts.body.append(bodyNodes(view.text));
-        if (animate && gsap && !reduce) this.liquidIn(parts);
+        if (this.typed.has(id)) { this.typed.delete(id); if (gsap && !reduce) this.lockFlash(parts); }
+        else if (animate && gsap && !reduce) this.liquidIn(parts);
       }
     });
 
@@ -204,6 +214,96 @@ export class DocView {
         onEnter: (els) => gsap.fromTo(els, { opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1, duration: 0.6 }),
       });
     }
+  }
+
+  // ---- live editing: the visitor watches each change happen ---------------------------
+
+  // Write (part of) a section's new text into the page, with a caret at the end.
+  draft(id, title, text, { caret = true } = {}) {
+    const parts = this.nodes.get(id);
+    if (!parts || this.before) return;
+    if (!this.drafting.has(id)) {
+      this.drafting.add(id);
+      parts.node.classList.add("is-drafting");
+    }
+    if (title !== undefined && parts.h.textContent !== title) parts.h.textContent = title;
+    parts.body.textContent = "";
+    parts.body.append(bodyNodes(text || ""));
+    if (caret) {
+      const last = parts.body.lastElementChild?.lastElementChild || parts.body.lastElementChild;
+      const c = el("span", "draft-caret");
+      (last && last.tagName === "LI" ? last : parts.body.lastElementChild || parts.body).append(c);
+    }
+  }
+
+  // Finish drafting. Accepted ids keep the typed text (no second reveal); the rest go back.
+  endDrafts(acceptedIds = []) {
+    const back = [];
+    for (const id of this.drafting) {
+      this.nodes.get(id)?.node.classList.remove("is-drafting");
+      if (acceptedIds.includes(id)) this.typed.add(id);
+      else back.push(id);
+    }
+    this.drafting.clear();
+    if (back.length) this.paint(false, back);
+  }
+
+  draftTitle(text) {
+    if (this.before) return;
+    this.titleNode.textContent = text;
+    this.titleNode.classList.add("is-drafting");
+  }
+
+  endDraftTitle() {
+    this.titleNode.classList.remove("is-drafting");
+  }
+
+  // Red verdict on a section the fact lock refused.
+  flagRefused(id, missing) {
+    const parts = this.nodes.get(id);
+    if (!parts) return;
+    const tag = el("span", "refused-tag", `fact lock refused · lost ${(missing || []).join(", ")}`);
+    parts.node.append(tag);
+    parts.node.classList.add("is-refused");
+    const gsap = window.gsap;
+    if (gsap) gsap.fromTo(parts.node, { x: -6 }, { x: 0, duration: 0.5, ease: "elastic.out(1, 0.3)" });
+    setTimeout(() => { tag.remove(); parts.node.classList.remove("is-refused"); }, 3600);
+  }
+
+  // Move the pen to a section (or "head") and say who is doing what.
+  penTo(target, who, what) {
+    const node = target === "head" ? this.titleNode : this.nodes.get(target)?.node;
+    if (!node) return;
+    this.penWho.textContent = who;
+    this.penWhat.textContent = what;
+    this.pen.dataset.who = who;
+    const rootBox = this.root.getBoundingClientRect();
+    const box = node.getBoundingClientRect();
+    const x = Math.max(8, Math.min(rootBox.width - this.pen.offsetWidth - 8, box.right - rootBox.left - this.pen.offsetWidth - 12));
+    const y = box.top - rootBox.top + 10;
+    const gsap = window.gsap;
+    this.pen.classList.add("is-on");
+    if (gsap) gsap.to(this.pen, { x, y, duration: 0.55, ease: "expo.out", overwrite: true });
+    else this.pen.style.transform = `translate(${x}px, ${y}px)`;
+  }
+
+  penSay(who, what) {
+    this.penWho.textContent = who;
+    this.penWhat.textContent = what;
+    this.pen.dataset.who = who;
+    this.pen.classList.add("is-on");
+  }
+
+  penHide() {
+    this.pen.classList.remove("is-on");
+  }
+
+  // Typed text that passed the fact lock: its numbers glow once.
+  lockFlash(parts) {
+    const gsap = window.gsap;
+    const facts = parts.body.querySelectorAll(".fact");
+    gsap.fromTo(facts, { "--glow": 1 }, { "--glow": 0, duration: 2.2, ease: "power2.out" });
+    gsap.fromTo(parts.lock, { opacity: 0, x: -8 }, { opacity: 1, x: 0, duration: 0.5 });
   }
 
   // New words condense out of a blur, like ink settling in water.

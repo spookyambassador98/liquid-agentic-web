@@ -45,7 +45,7 @@ class SiteActions {
       description: "Reshape the page's layout and typography for this visitor: size, spacing, contrast, motion, font, palette, language direction, section order, folds and highlights. Only the fields given change. Undoable. Returns the new lens or ok false with a reason.",
       effect: "write",
       inputSchema: { type: "object", additionalProperties: false, properties: props },
-      execute: (args) => App.page.applyLens(args),
+      execute: (args) => (App.page.live ? App.page.live.playLens(args) : App.page.applyLens(args)),
     };
   }
 
@@ -77,7 +77,7 @@ class SiteActions {
           },
         },
       },
-      execute: (args) => App.page.rewriteSections(args),
+      execute: (args) => (App.page.live ? App.page.live.playRewrite(args) : App.page.rewriteSections(args)),
     };
   }
 

@@ -22,6 +22,7 @@ Liquid takes the hint at the end of spec section 7, *"agents auto redesigning a 
 | Site actions: the only way agents change the page | [`site-actions.js`](site-actions.js) → [`js/app.js`](js/app.js) |
 | Fact lock | [`js/content.js`](js/content.js) (`lockedFacts`, `missingFacts`) |
 | Live agent graph, driven by the runtime's trace bus | [`js/agent-graph.js`](js/agent-graph.js) |
+| Live edits: half-written tool calls are typed into the page as they stream; each layout change and rewrite is played out one detail at a time, with the agent's pen moving to what it changes | [`js/live-edits.js`](js/live-edits.js) |
 | Live console: every agent, model call, streamed argument, tool call and fact-lock verdict as it happens | [`js/live-console.js`](js/live-console.js) |
 | Peer-link map, discovery files, action bridge | `links.json`, `.well-known/`, `agent-mcp.json`, `bridge/` |
 

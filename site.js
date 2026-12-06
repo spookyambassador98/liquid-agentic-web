@@ -45,6 +45,8 @@ class Liquid {
         onState: Liquid.setPulse,
       });
       Liquid.console = new LiveConsole($("#live-console"), engine.trace);
+      if (App.page.live) App.page.live.onStep = (who, what) => { if (Liquid.previewing) Liquid.console.note(who, what); };
+      App.page.live?.watch(engine.trace);
       App.page.on((kind) => { if (kind === "refused") Liquid.graph.lockFlash(); });
       const ready = Liquid.hasModel();
       $(".nav-engine")?.classList.toggle("is-ready", ready);
@@ -198,9 +200,32 @@ class Liquid {
     try {
       Liquid.previews = Liquid.previews || await (await fetch(new URL("./js/previews.json", import.meta.url))).json();
       const p = Liquid.previews[name];
-      App.page.reset();
-      App.page.applyLens(p.lens);
-      const r = App.page.rewriteSections({ headline: p.headline, sections: p.sections });
+      if (Liquid.busy) return;
+      Liquid.busy = true;
+      Liquid.previewing = true;
+      const go = $(".dock-go");
+      go.disabled = true;
+      $(".demo-side")?.classList.add("is-running");
+      Liquid.say("");
+      Liquid.setDock("Sample run: watch the page change one detail at a time…");
+      Liquid.bringConsoleIntoView();
+      let r;
+      try {
+        App.page.reset();
+        const live = App.page.live;
+        if (live) {
+          await live.playLens(p.lens);
+          r = await live.playRewrite({ headline: p.headline, sections: p.sections });
+        } else {
+          App.page.applyLens(p.lens);
+          r = App.page.rewriteSections({ headline: p.headline, sections: p.sections });
+        }
+      } finally {
+        Liquid.busy = false;
+        Liquid.previewing = false;
+        go.disabled = false;
+        $(".demo-side")?.classList.remove("is-running");
+      }
       Liquid.log("preview", "sample result, no model was called");
       Liquid.say(p.say);
       const s = $("#dock-status");

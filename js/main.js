@@ -5,6 +5,7 @@ import { startHeroGL } from "./gl.js";
 import { MORPHS } from "./morph-data.js";
 import { App } from "./app.js";
 import { DocView } from "./doc-view.js";
+import { LiveEdits } from "./live-edits.js";
 
 const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -20,6 +21,7 @@ function whenLibs() {
 const docRoot = document.querySelector("#doc");
 const docView = docRoot ? new DocView(docRoot, App.page) : null;
 window.LiquidDoc = docView;
+window.LiquidLive = docView ? new LiveEdits(docView) : null;
 
 function el(tag, cls, text) {
   const n = document.createElement(tag);

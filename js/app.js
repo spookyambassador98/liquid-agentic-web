@@ -127,6 +127,21 @@ export class App {
 
   // Each rewrite must keep every locked fact of its section (the fact lock). The whole
   // call is checked first; a refused section changes nothing, and accepted ones apply.
+  // The fact lock for one rewritten section: {ok, title, text} or {ok: false, refusal}.
+  checkSection(item) {
+    const ids = App.sectionIds();
+    const original = PAGE.sections.find((s) => s.id === item?.id);
+    if (!original) return { ok: false, refusal: { id: item?.id, reason: `Unknown section id. Use one of: ${ids.join(", ")}.` } };
+    const text = String(item.text || "").trim();
+    const title = String(item.title || "").trim();
+    if (!text || !title) return { ok: false, refusal: { id: item.id, reason: "Both title and text are needed." } };
+    const missing = missingFacts(original.text, `${title}\n${text}`);
+    if (missing.length) {
+      return { ok: false, refusal: { id: item.id, reason: `Fact lock: the rewrite dropped or changed ${missing.join(", ")}. Keep every number from the original, written with digits.`, missing } };
+    }
+    return { ok: true, title, text };
+  }
+
   rewriteSections(input) {
     const ids = App.sectionIds();
     const accepted = [];
@@ -134,23 +149,9 @@ export class App {
     const items = Array.isArray(input?.sections) ? input.sections : [];
     if (!items.length) return { ok: false, field: "sections", reason: "Give at least one section to rewrite." };
     for (const item of items) {
-      const original = PAGE.sections.find((s) => s.id === item.id);
-      if (!original) {
-        refused.push({ id: item.id, reason: `Unknown section id. Use one of: ${ids.join(", ")}.` });
-        continue;
-      }
-      const text = String(item.text || "").trim();
-      const title = String(item.title || "").trim();
-      if (!text || !title) {
-        refused.push({ id: item.id, reason: "Both title and text are needed." });
-        continue;
-      }
-      const missing = missingFacts(original.text, `${title}\n${text}`);
-      if (missing.length) {
-        refused.push({ id: item.id, reason: `Fact lock: the rewrite dropped or changed ${missing.join(", ")}. Keep every number from the original, written with digits.`, missing });
-        continue;
-      }
-      accepted.push({ id: item.id, title, text });
+      const c = this.checkSection(item);
+      if (c.ok) accepted.push({ id: item.id, title: c.title, text: c.text });
+      else refused.push(c.refusal);
     }
     for (const item of accepted) this.rewrites[item.id] = { title: item.title, text: item.text };
     if (input?.headline && accepted.length) {
