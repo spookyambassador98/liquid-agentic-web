@@ -18,10 +18,11 @@ Liquid takes the hint at the end of spec section 7, *"agents auto redesigning a 
 | --- | --- |
 | Agent manifest (network, front agent, router, peer policy, actions) | [`agent-manifest.json`](agent-manifest.json) |
 | Network definition, resolved JSON (from the HOCON source) | [`liquid.network.json`](liquid.network.json) ← [`liquid.hocon`](liquid.hocon) |
-| Browser runtime (agentify-website copy of nsDeploy, unchanged) | [`runtime/`](runtime/) |
+| Browser runtime (agentify-website copy of nsDeploy; one file changed, see below) | [`runtime/`](runtime/) |
 | Site actions: the only way agents change the page | [`site-actions.js`](site-actions.js) → [`js/app.js`](js/app.js) |
 | Fact lock | [`js/content.js`](js/content.js) (`lockedFacts`, `missingFacts`) |
 | Live agent graph, driven by the runtime's trace bus | [`js/agent-graph.js`](js/agent-graph.js) |
+| Live console: every agent, model call, streamed argument, tool call and fact-lock verdict as it happens | [`js/live-console.js`](js/live-console.js) |
 | Peer-link map, discovery files, action bridge | `links.json`, `.well-known/`, `agent-mcp.json`, `bridge/` |
 
 **Three agents.** `liquid` (front agent) reads the page and the reader, then asks two specialists at once: `typesetter` sets the layout lens, `plain_writer` rewrites the words.
@@ -63,5 +64,7 @@ They check the fact lock (separators, scripts, times), every lens and rewrite ru
 Any static host. Serve `agent-manifest.json`, `liquid.network.json`, `links.json`, `agent-mcp.json` and `.well-known/*` with `Access-Control-Allow-Origin: *` (GitHub Pages does this by default). Use HTTPS.
 
 ## Credits and license
+
+Runtime change: `runtime/llm.js` also emits trace updates for streamed reasoning and tool-call arguments (tagged `chunkKind`), so the live console can show a long rewrite being written, and retries a busy provider (HTTP 429/5xx) up to 3 times with backoff. Nothing else in `runtime/` is changed.
 
 Runtime: nsDeploy browser runtime as patched by the agentify-website skill, Apache-2.0 (`runtime/LICENSE.txt`). Motion: GSAP and Lenis (MIT/standard licenses, in `vendor/`). Fonts: Fraunces, Inter Tight, JetBrains Mono (SIL OFL). Everything else in this repository: Apache-2.0.

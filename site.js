@@ -6,6 +6,7 @@
 // runtime fails to load.
 import { App } from "./js/app.js";
 import { AgentGraph } from "./js/agent-graph.js";
+import { LiveConsole } from "./js/live-console.js";
 
 const $ = (s) => document.querySelector(s);
 
@@ -35,16 +36,11 @@ class Liquid {
         return defaultConsent(info);
       };
       Liquid.graph = new AgentGraph($("#agent-graph"), engine.trace, {
-        onLog: Liquid.log,
+        onLog: () => {},
         onState: Liquid.setPulse,
       });
-      App.page.on((kind, detail) => {
-        if (kind === "refused") {
-          Liquid.graph.lockFlash();
-          for (const r of detail) Liquid.log("fact lock", `refused "${r.id}"${r.missing ? `: it lost ${r.missing.join(", ")}` : ""}. Sent back to the writer.`, "lock");
-        }
-        if (kind === "rewrite") Liquid.log("fact lock", `${detail.length} section${detail.length > 1 ? "s" : ""} passed: every number kept`, "lock");
-      });
+      Liquid.console = new LiveConsole($("#live-console"), engine.trace);
+      App.page.on((kind) => { if (kind === "refused") Liquid.graph.lockFlash(); });
       const ready = Liquid.hasModel();
       $(".nav-engine")?.classList.toggle("is-ready", ready);
       status.textContent = ready
@@ -153,11 +149,13 @@ class Liquid {
     if (!Liquid.engine) { Liquid.setDock("The agent runtime is still loading. Try again in a moment."); return; }
     if (!Liquid.hasModel()) { Liquid.needModelMessage(); sessionStorage.setItem("liquid-return", "demo"); Liquid.openEngine({ settings: true }); return; }
     Liquid.busy = true;
+    $(".demo-side")?.classList.add("is-running");
     const go = $(".dock-go");
     go.disabled = true;
     go.classList.add("is-busy");
     Liquid.say("");
-    Liquid.setDock("Liquid is reading the page and you…");
+    Liquid.setDock("Liquid is reading the page and you… Follow every step in Agents at work.");
+    Liquid.bringConsoleIntoView();
     const started = performance.now();
     try {
       const result = await Liquid.engine.runTurn(text);
@@ -167,9 +165,10 @@ class Liquid {
     } catch (error) {
       console.error(error);
       Liquid.setPulse("error");
-      Liquid.setDock(`The agents stopped: ${String(error?.message || error).slice(0, 200)}`);
+      Liquid.setDock(Liquid.friendlyError(error));
     } finally {
       Liquid.busy = false;
+      $(".demo-side")?.classList.remove("is-running");
       go.disabled = false;
       go.classList.remove("is-busy");
     }
@@ -200,6 +199,27 @@ class Liquid {
     }
   }
 
+  // Wide screens: scroll so the sticky side column (and its live console) is fully in view.
+  static bringConsoleIntoView() {
+    const grid = $(".demo-grid");
+    if (!grid || window.innerWidth <= 1000) return;
+    const top = grid.getBoundingClientRect().top;
+    if (top > 100) {
+      if (window.LiquidScroll) window.LiquidScroll.scrollTo(grid, { offset: -96, duration: 1.1 });
+      else window.scrollBy({ top: top - 96, behavior: "smooth" });
+    }
+  }
+
+  static friendlyError(error) {
+    const msg = String(error?.message || error);
+    const code = Number((msg.match(/LLM HTTP (\d{3})/) || [])[1]);
+    if (code === 503 || code === 529 || /high demand|overloaded|UNAVAILABLE/i.test(msg)) return "The model provider is overloaded right now (we retried 3 times). Try again in a minute, or pick another model in the engine room. Nothing on the page was changed.";
+    if (code === 429) return "The model provider is rate-limiting this key. Wait a moment and try again, or switch models in the engine room.";
+    if (code === 401 || code === 403) return "The model provider rejected the key. Check it in the engine room.";
+    if (code === 404) return "The provider doesn't know this model name. Pick another model in the engine room.";
+    return `The agents stopped: ${msg.slice(0, 200)}`;
+  }
+
   static say(text) {
     const box = $("#liquid-says");
     const clean = String(text).replace(/[*_#`>]/g, "").trim();
@@ -209,17 +229,7 @@ class Liquid {
   }
 
   static log(who, what, cls = "") {
-    const list = $("#pulse-log");
-    const li = document.createElement("li");
-    if (cls) li.className = cls;
-    const b = document.createElement("b");
-    b.textContent = who;
-    const span = document.createElement("span");
-    span.textContent = what;
-    li.append(b, span);
-    list.prepend(li);
-    while (list.children.length > 40) list.lastChild.remove();
-    if (window.gsap) window.gsap.from(li, { x: -16, opacity: 0, duration: 0.5, ease: "expo.out" });
+    Liquid.console?.note(who, what, cls);
   }
 
   static setPulse(state) {

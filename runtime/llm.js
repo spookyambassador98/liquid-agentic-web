@@ -1,4 +1,5 @@
 // llm.js — the LlmClient intrinsic: an OpenAI-compatible chat-completions client.
+// Changed by Liquid: streams reasoningChunk/toolArgsChunk updates tagged with chunkKind, retries 429/5xx (see README).
 // Changed by agentic-web. See README.md in this folder for what changed.
 
 import { assertModelForRouter, normalizeModelName } from "./model.js";
@@ -102,7 +103,7 @@ export class LlmClient {
         const result = browserMockCompletion(messages, tools);
         if (result.content) {
           onContentDelta?.(result.content);
-          this.trace?.update(span, { streamChunk: result.content });
+          this.trace?.update(span, { streamChunk: result.content, chunkKind: "content" });
         }
         this.trace?.end(span, {
           finishReason: result.finishReason,
@@ -123,19 +124,31 @@ export class LlmClient {
       if (hostOf(this.baseUrl) === "api.anthropic.com") {
         headers["anthropic-dangerous-direct-browser-access"] = "true";
       }
-      const resp = await fetch(`${this.baseUrl}/chat/completions`, {
-        method: "POST",
-        headers,
-        body: JSON.stringify(body),
-        signal,
-      });
+      // Changed by Liquid: retry busy providers (429/5xx) with backoff, visible in the trace.
+      let resp;
+      for (let attempt = 0; ; attempt++) {
+        resp = await fetch(`${this.baseUrl}/chat/completions`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify(body),
+          signal,
+        });
+        if (resp.ok || attempt >= 3 || ![429, 500, 502, 503, 504].includes(resp.status)) break;
+        const wait = Math.min(8000, 1500 * 2 ** attempt) + Math.random() * 400;
+        this.trace?.update(span, { chunkKind: "retry", retry: { attempt: attempt + 1, status: resp.status, waitMs: Math.round(wait) } });
+        await resp.text().catch(() => "");
+        await new Promise((ok, no) => {
+          const t = setTimeout(ok, wait);
+          signal?.addEventListener?.("abort", () => { clearTimeout(t); no(signal.reason || new Error("aborted")); }, { once: true });
+        });
+      }
       if (!resp.ok) {
         const txt = await resp.text().catch(() => "");
         // A publisher-funded router's plain-text refusal (its free allowance is used
         // up, say) is written for the visitor, so show it as it is. The trace keeps the
         // status, and an empty body falls back to the usual message.
         if (this.publisherFunded && txt.trim() && (resp.headers.get("Content-Type") || "").startsWith("text/plain")) {
-          this.trace?.update(span, { httpStatus: resp.status });
+          this.trace?.update(span, { httpStatus: resp.status, chunkKind: "status" });
           throw new Error(txt.slice(0, 300));
         }
         throw new Error(`LLM HTTP ${resp.status}: ${txt.slice(0, 300)}`);
@@ -191,11 +204,17 @@ export class LlmClient {
       const choice = json.choices?.[0];
       if (!choice) return;
       const delta = choice.delta || {};
+      // Liquid: report reasoning text and tool-call argument progress, so the page can
+      // show what a model is doing while it streams a long tool call.
+      const reasoning = delta.reasoning_content || delta.reasoning;
+      if (typeof reasoning === "string" && reasoning && !signal?.aborted) {
+        this.trace?.update(span, { reasoningChunk: reasoning, chunkKind: "reasoning" });
+      }
       if (delta.content) {
         content += delta.content;
         if (!signal?.aborted) {
           onContentDelta?.(delta.content);
-          this.trace?.update(span, { streamChunk: delta.content });
+          this.trace?.update(span, { streamChunk: delta.content, chunkKind: "content" });
         }
       }
       if (delta.tool_calls) {
@@ -208,6 +227,9 @@ export class LlmClient {
           // Gemini 3 puts a thought signature here. It rejects the next request unless
           // the signature comes back on the same call, so keep the field as received.
           if (tc.extra_content) toolCalls[idx].extra_content = tc.extra_content;
+          if (!signal?.aborted && (tc.function?.name || tc.function?.arguments)) {
+            this.trace?.update(span, { chunkKind: "toolArgs", toolArgsChunk: { index: idx, name: toolCalls[idx].function.name, chunk: tc.function?.arguments || "", chars: toolCalls[idx].function.arguments.length } });
+          }
         }
       }
       if (choice.finish_reason) finishReason = choice.finish_reason;

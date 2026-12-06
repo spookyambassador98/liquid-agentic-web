@@ -8,12 +8,22 @@ import { readFileSync } from "node:fs";
 const fixture = JSON.parse(readFileSync(new URL("./fixtures/plain-en.json", import.meta.url)));
 const port = Number(process.argv[2] || 8091);
 let callId = 0;
+const STEP = Number(process.env.MOCK_STEP_MS || 25);
+let busyOnce = process.env.MOCK_BUSY_ONCE === "1";
 
-function sse(res, { content = "", toolCalls = [] }) {
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Streams like a real model: a little reasoning, then text or tool-call arguments in
+// small pieces, so the page's live console has something to show.
+async function sse(res, { content = "", toolCalls = [] }) {
   res.writeHead(200, { "Content-Type": "text/event-stream", "Access-Control-Allow-Origin": "*" });
   const send = (delta, finish = null) => res.write(`data: ${JSON.stringify({ id: "mock", model: "mock-scripted", choices: [{ index: 0, delta, finish_reason: finish }] })}\n\n`);
-  if (content) for (const piece of content.match(/.{1,24}/gs)) send({ content: piece });
-  toolCalls.forEach((call, index) => send({ tool_calls: [{ index, id: `call_${++callId}`, type: "function", function: { name: call.name, arguments: JSON.stringify(call.args) } }] }));
+  for (const piece of "Looking at what the reader needs and which tool fits. ".match(/.{1,12}/gs)) { send({ reasoning_content: piece }); await sleep(STEP); }
+  if (content) for (const piece of content.match(/.{1,24}/gs)) { send({ content: piece }); await sleep(STEP); }
+  for (const [index, call] of toolCalls.entries()) {
+    send({ tool_calls: [{ index, id: `call_${++callId}`, type: "function", function: { name: call.name, arguments: "" } }] });
+    for (const piece of JSON.stringify(call.args).match(/.{1,60}/gs) || ["{}"]) { send({ tool_calls: [{ index, function: { arguments: piece } }] }); await sleep(STEP); }
+  }
   send({}, toolCalls.length ? "tool_calls" : "stop");
   res.end("data: [DONE]\n\n");
 }
@@ -64,6 +74,11 @@ http.createServer((req, res) => {
     let body = {};
     try { body = JSON.parse(raw || "{}"); } catch {}
     if (!Array.isArray(body.messages)) { res.writeHead(404, { "Access-Control-Allow-Origin": "*" }); return res.end(); }
+    if (busyOnce) {
+      busyOnce = false;
+      res.writeHead(503, { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" });
+      return res.end(JSON.stringify({ error: { code: 503, message: "This model is currently experiencing high demand.", status: "UNAVAILABLE" } }));
+    }
     setTimeout(() => sse(res, plan(body)), 350);
   });
 }).listen(port, () => console.log(`mock LLM on http://127.0.0.1:${port}/v1`));
