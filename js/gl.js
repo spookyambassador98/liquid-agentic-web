@@ -5,7 +5,7 @@ const VERT = `attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`;
 
 const FRAG = `
 precision highp float;
-uniform vec2 uRes; uniform float uTime; uniform vec2 uMouse; uniform float uScroll; uniform float uStir; uniform vec2 uHit;
+uniform vec2 uRes; uniform float uTime; uniform vec2 uMouse; uniform float uScroll; uniform float uStir; uniform vec2 uHit; uniform float uFlash; uniform float uRing;
 vec3 spectrum(float x){return clamp(.5+.5*cos(6.2832*(x+vec3(0.,.33,.67))),0.,1.);}
 float sdBox(vec2 p, vec2 b, float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
@@ -43,11 +43,17 @@ void main(){
   col=mix(col,col+vec3(.55,.6,1.)*.06,glass*6.);
   // a glint where the beam meets the first sheet
   col+=vec3(.8,.85,1.)*exp(-length(pr-hit)*5.)*.25;
+  // the burst when the hypercube breaks open: a white bloom and a spectral shockwave
+  float dh=length(p-hit);
+  col+=vec3(.75,.8,1.)*exp(-dh*3.2)*uFlash*.55;
+  float rr=uRing*1.9;
+  float ring=exp(-pow((dh-rr)*9.,2.))*(1.-uRing)*step(.001,uRing);
+  col+=spectrum(dh*.8-t*.05)*ring*.55;
   col+=(hash(gl_FragCoord.xy+t)-.5)*.018;
   col*=mix(.4,1.,smoothstep(.05,.6,uv.x));
   float vig=smoothstep(1.35,.3,length((uv-.5)*vec2(1.25,1.)));
   col*=mix(.3,1.,vig);
-  col=mix(col,vec3(.027,.027,.04),clamp(uScroll*1.3,0.,1.));
+  col=mix(col,vec3(.027,.027,.04),clamp(uScroll*1.3,0.,1.)*(1.-uFlash));
   gl_FragColor=vec4(col,1.);
 }`;
 
@@ -73,7 +79,7 @@ export function startHeroGL(canvas) {
   gl.enableVertexAttribArray(loc);
   gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   const u = (n) => gl.getUniformLocation(prog, n);
-  const uRes = u("uRes"), uTime = u("uTime"), uMouse = u("uMouse"), uScroll = u("uScroll"), uStir = u("uStir"), uHit = u("uHit");
+  const uRes = u("uRes"), uTime = u("uTime"), uMouse = u("uMouse"), uScroll = u("uScroll"), uStir = u("uStir"), uHit = u("uHit"), uFlash = u("uFlash"), uRing = u("uRing");
 
   const state = { mouse: [0.5, 0.45], target: [0.5, 0.45], scroll: 0, stir: 0, stirTarget: 0, visible: true };
   const scale = Math.min(window.devicePixelRatio || 1, 1.5) * 0.6; // render small, it's soft anyway
@@ -104,6 +110,8 @@ export function startHeroGL(canvas) {
     gl.uniform2f(uMouse, state.mouse[0], state.mouse[1]);
     gl.uniform1f(uScroll, state.scroll);
     gl.uniform1f(uStir, state.stir);
+    gl.uniform1f(uFlash, state.flash || 0);
+    gl.uniform1f(uRing, state.ring || 0);
     const hx = state.hit ? state.hit[0] : canvas.clientWidth * 0.72, hy = state.hit ? state.hit[1] : canvas.clientHeight * 0.42;
     gl.uniform2f(uHit, (hx - 0.5 * canvas.clientWidth) / canvas.clientHeight, (0.5 * canvas.clientHeight - hy) / canvas.clientHeight);
     gl.drawArrays(gl.TRIANGLES, 0, 3);

@@ -119,14 +119,17 @@ async function init() {
   // flies through it; the title lifts away ----
   if (!reduce) {
     const heroTl = gsap.timeline({ defaults: { ease: "none" } })
-      .to(".hero-inner", { yPercent: -35, opacity: 0, duration: 0.55 }, 0)
-      .to(".hero-scroll", { opacity: 0, duration: 0.2 }, 0)
-      .to({}, { duration: 0.45 });
+      .to(".hero-inner", { yPercent: -35, opacity: 0, duration: 0.22 }, 0)
+      .to(".hero-scroll", { opacity: 0, duration: 0.1 }, 0)
+      .fromTo(".hero-unfold", { opacity: 0, y: 40, filter: "blur(10px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.08, ease: "power2.out" }, 0.56)
+      .fromTo(".hero-unfold .hu-line", { opacity: 0, yPercent: 60 }, { opacity: 1, yPercent: 0, stagger: 0.04, duration: 0.08, ease: "power2.out" }, 0.58)
+      .to(".hero-unfold", { opacity: 0, y: -30, filter: "blur(8px)", duration: 0.07 }, 0.84)
+      .to({}, { duration: 0.09 }, 0.91);
     ScrollTrigger.create({
-      trigger: ".hero", start: "top top", end: "+=130%", pin: true, scrub: true, animation: heroTl,
+      trigger: ".hero", start: "top top", end: "+=230%", pin: true, scrub: true, animation: heroTl,
       onUpdate: (s) => {
         if (tess) tess.progress = s.progress;
-        if (heroState) heroState.scroll = Math.max(0, (s.progress - 0.55) / 0.45);
+        if (heroState) heroState.scroll = Math.max(0, (s.progress - 0.8) / 0.2);
       },
     });
   } else if (heroState) {
