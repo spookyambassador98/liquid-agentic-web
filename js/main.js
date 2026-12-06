@@ -2,6 +2,7 @@
 // 3D prism scene, the network diagram and the custom cursor. The page works without any
 // of it: every effect checks for its library and for reduced motion first.
 import { startHeroGL } from "./gl.js";
+import { startTesseract } from "./tesseract.js";
 import { startPrism } from "./prism.js";
 import { App } from "./app.js";
 import { DocView } from "./doc-view.js";
@@ -49,6 +50,8 @@ function splitWords(node) {
 
 async function init() {
   const heroState = startHeroGL(document.querySelector(".hero-gl"));
+  let tess = null;
+  try { tess = startTesseract(document.querySelector(".hero-4d"), heroState); } catch (error) { console.warn("4D object off:", error); }
 
   await whenLibs();
   const { gsap, ScrollTrigger, Flip } = window;
@@ -112,12 +115,22 @@ async function init() {
     }, 2600);
   }
 
-  // ---- hero scroll: liquid darkens, title drifts ----
-  if (heroState) {
-    ScrollTrigger.create({ trigger: ".hero", start: "top top", end: "bottom top", onUpdate: (s) => { heroState.scroll = s.progress; } });
-  }
+  // ---- hero scroll: the hero holds while the tesseract turns inside out and the camera
+  // flies through it; the title lifts away ----
   if (!reduce) {
-    gsap.to(".hero-inner", { yPercent: -18, opacity: 0.2, ease: "none", scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true } });
+    const heroTl = gsap.timeline({ defaults: { ease: "none" } })
+      .to(".hero-inner", { yPercent: -35, opacity: 0, duration: 0.55 }, 0)
+      .to(".hero-scroll", { opacity: 0, duration: 0.2 }, 0)
+      .to({}, { duration: 0.45 });
+    ScrollTrigger.create({
+      trigger: ".hero", start: "top top", end: "+=130%", pin: true, scrub: true, animation: heroTl,
+      onUpdate: (s) => {
+        if (tess) tess.progress = s.progress;
+        if (heroState) heroState.scroll = Math.max(0, (s.progress - 0.55) / 0.45);
+      },
+    });
+  } else if (heroState) {
+    ScrollTrigger.create({ trigger: ".hero", start: "top top", end: "bottom top", onUpdate: (s) => { heroState.scroll = s.progress; } });
   }
 
   // ---- nav hides on scroll down ----

@@ -21,6 +21,8 @@ Liquid takes the hint at the end of spec section 7, *"agents auto redesigning a 
 | Browser runtime (agentify-website copy of nsDeploy; one file changed, see below) | [`runtime/`](runtime/) |
 | Site actions: the only way agents change the page | [`site-actions.js`](site-actions.js) → [`js/app.js`](js/app.js) |
 | Fact lock | [`js/content.js`](js/content.js) (`lockedFacts`, `missingFacts`) |
+| Hero: a 4D glass tesseract turning through the fourth dimension; scroll turns it inside out and flies through it | [`js/tesseract.js`](js/tesseract.js) |
+| 3D scroll scene: five prints fan out, merge, and split into the agents' layers | [`js/prism.js`](js/prism.js) |
 | Live agent graph, driven by the runtime's trace bus | [`js/agent-graph.js`](js/agent-graph.js) |
 | Live edits: half-written tool calls are typed into the page as they stream; each layout change and rewrite is played out one detail at a time, with the agent's pen moving to what it changes | [`js/live-edits.js`](js/live-edits.js) |
 | Live console: every agent, model call, streamed argument, tool call and fact-lock verdict as it happens | [`js/live-console.js`](js/live-console.js) |
