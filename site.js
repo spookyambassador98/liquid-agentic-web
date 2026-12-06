@@ -21,11 +21,15 @@ class Liquid {
     const siteBase = new URL("./", import.meta.url).href;
     Liquid.fillNetworkUrl(siteBase);
     try {
+      const watchdog = setTimeout(() => {
+        if (!Liquid.engine) status.textContent = "Still loading the agent network. A slow connection can take a few seconds; reload if this stays.";
+      }, 12000);
       const { boot } = await import("./runtime/index.js");
       const booted = await boot("#agent-app", {
         originUrl: siteBase,
         sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href,
       });
+      clearTimeout(watchdog);
       const engine = booted.engine;
       Liquid.engine = engine;
       window.LiquidEngine = engine;
@@ -54,11 +58,17 @@ class Liquid {
         sessionStorage.removeItem("liquid-return");
         setTimeout(() => document.querySelector("#demo")?.scrollIntoView({ behavior: "smooth" }), 600);
       }
+      if (Liquid.queued) {
+        const q = Liquid.queued;
+        Liquid.queued = null;
+        setTimeout(() => Liquid.reshape(q), 50);
+      }
       return engine;
     } catch (error) {
       console.error("Runtime failed to load", error);
+      Liquid.bootFailed = true;
       status.textContent = "The agent runtime could not load. The page itself still works.";
-      Liquid.setDock("The agent runtime could not load in this browser. The page itself still works.");
+      Liquid.setDock(`The agent runtime could not load in this browser (${String(error?.message || error).slice(0, 120)}). The page itself still works; reload to try again.`);
       return null;
     }
   }
@@ -146,7 +156,13 @@ class Liquid {
 
   static async reshape(text) {
     if (Liquid.busy) return;
-    if (!Liquid.engine) { Liquid.setDock("The agent runtime is still loading. Try again in a moment."); return; }
+    if (!Liquid.engine) {
+      // Still booting: keep the request and start it the moment the network is loaded.
+      if (Liquid.bootFailed) { Liquid.setDock("The agent runtime could not load in this browser. Reload the page to try again."); return; }
+      Liquid.queued = text;
+      Liquid.setDock("Loading the agent network… your request will start by itself in a moment.");
+      return;
+    }
     if (!Liquid.hasModel()) { Liquid.needModelMessage(); sessionStorage.setItem("liquid-return", "demo"); Liquid.openEngine({ settings: true }); return; }
     Liquid.busy = true;
     $(".demo-side")?.classList.add("is-running");
