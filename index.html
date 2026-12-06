@@ -23,7 +23,7 @@
   <script src="./vendor/CustomEase.min.js" defer></script>
   <script src="./vendor/lenis.min.js" defer></script>
   <script type="module" src="./js/main.js"></script>
-  <script type="module" src="./site.js?v=11"></script>
+  <script type="module" src="./site.js?v=12"></script>
 </head>
 <body class="is-loading">
   <a class="skip" href="#demo">Skip to the live page</a>
@@ -106,24 +106,24 @@
     </section>
 
     <!-- MORPH: pinned scroll story -->
-    <section id="morph" class="morph" aria-labelledby="morph-title">
-      <div class="morph-pin">
-        <div class="morph-side">
-          <p class="eyebrow">02 — Same facts, different reader</p>
-          <h2 id="morph-title" class="morph-title">Scroll to change<br>who is reading.</h2>
-          <ol class="morph-readers" aria-label="Readers">
-            <li data-i="0" class="is-on"><span>00</span>As published</li>
-            <li data-i="1"><span>01</span>78, eyesight fading</li>
-            <li data-i="2"><span>02</span>Just arrived from Kyiv</li>
-            <li data-i="3"><span>03</span>Two minutes, on a phone</li>
-            <li data-i="4"><span>04</span>Reads Arabic</li>
-          </ol>
-          <p class="morph-note">Illustrations of what the network does to one section. Watch the numbers: the fact lock keeps every one.</p>
+    <section id="morph" class="prism" aria-labelledby="prism-title">
+      <div class="prism-pin">
+        <div class="prism-copy">
+          <p class="eyebrow">02 — One page, a print for every reader</p>
+          <h2 id="prism-title" class="prism-title">
+            <span class="prism-line is-on" data-step="0">One page.</span>
+            <span class="prism-line" data-step="1">Five readers.</span>
+            <span class="prism-line" data-step="2">One print each.</span>
+            <span class="prism-line" data-step="3">Three agents. Four layers.</span>
+            <span class="prism-line" data-step="4">The numbers never move.</span>
+          </h2>
+          <p class="prism-sub" data-sub>This is one section of the city's page. Scroll to watch it split into the prints Liquid makes for five different readers.</p>
+          <ol class="prism-steps" aria-hidden="true"><li class="is-on"></li><li></li><li></li><li></li><li></li></ol>
         </div>
-        <div class="morph-stage" aria-live="off">
-          <div class="morph-card" data-variant="0"></div>
-          <div class="morph-progress" aria-hidden="true"><i></i></div>
+        <div class="prism-stage" aria-hidden="true">
+          <div class="prism-scaler"><div class="prism-world"></div></div>
         </div>
+        <p class="prism-note">Illustration of one section. Every print keeps all six locked numbers: 420, 640, 65, 6, 14, 1,200.</p>
       </div>
     </section>
 
