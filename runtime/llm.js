@@ -52,6 +52,9 @@ export function browserMockCompletion(messages = [], tools = []) {
 // BYOK key is never put in the URL and is sent only to the chosen router as
 // Authorization.
 
+// Overloaded model -> stand-in, per router, for the life of this tab (Liquid).
+const BUSY_SWAP = new Map();
+
 export class LlmClient {
   constructor({ baseUrl, apiKey, trace, mock, publisherFunded }) {
     this.baseUrl = (baseUrl || "").replace(/\/$/, "");
@@ -76,6 +79,9 @@ export class LlmClient {
       throw new Error(`An AI provider key is required for ${hostOf(this.baseUrl) || "the configured provider"}. Open ⚙ AI model settings, paste your key, then select Save and start. Your key stays in this browser and is sent only to the configured provider.`);
     }
     assertModelForRouter(model, this.mock, hostOf(this.baseUrl));
+    // Changed by Liquid: a model the provider said was overloaded earlier in this tab
+    // goes straight to the stand-in found for it.
+    if (BUSY_SWAP.has(`${this.baseUrl}|${model}`)) model = BUSY_SWAP.get(`${this.baseUrl}|${model}`);
     const span = this.trace?.start("model_call", {
       parent: parentSpan,
       origin,
@@ -126,6 +132,7 @@ export class LlmClient {
       }
       // Changed by Liquid: retry busy providers (429/5xx) with backoff, visible in the trace.
       let resp;
+      let swapped = false;
       for (let attempt = 0; ; attempt++) {
         resp = await fetch(`${this.baseUrl}/chat/completions`, {
           method: "POST",
@@ -133,9 +140,21 @@ export class LlmClient {
           body: JSON.stringify(body),
           signal,
         });
-        if (resp.ok || attempt >= 3 || ![429, 500, 502, 503, 504].includes(resp.status)) break;
+        if (resp.ok || ![429, 500, 502, 503, 504, 529].includes(resp.status)) break;
+        if (attempt >= 2) {
+          // Still busy after retries: switch once to another model from the same provider.
+          const alt = swapped ? null : await this._standInModel(body.model, headers, signal);
+          if (!alt) break;
+          await resp.text().catch(() => "");
+          BUSY_SWAP.set(`${this.baseUrl}|${body.model}`, alt);
+          this.trace?.update(span, { chunkKind: "swap", swap: { from: body.model, to: alt, status: resp.status } });
+          body.model = alt;
+          swapped = true;
+          resp = await fetch(`${this.baseUrl}/chat/completions`, { method: "POST", headers, body: JSON.stringify(body), signal });
+          break;
+        }
         const wait = Math.min(8000, 1500 * 2 ** attempt) + Math.random() * 400;
-        this.trace?.update(span, { chunkKind: "retry", retry: { attempt: attempt + 1, status: resp.status, waitMs: Math.round(wait) } });
+        this.trace?.update(span, { chunkKind: "retry", retry: { attempt: attempt + 1, of: 2, status: resp.status, waitMs: Math.round(wait) } });
         await resp.text().catch(() => "");
         await new Promise((ok, no) => {
           const t = setTimeout(ok, wait);
@@ -176,6 +195,36 @@ export class LlmClient {
         this.trace?.fail(span, friendlyError);
       }
       throw friendlyError;
+    }
+  }
+
+  // Changed by Liquid: pick a lighter or sibling chat model from the provider's own
+  // /models list, for when the chosen one is overloaded. Null if none fits.
+  async _standInModel(current, headers, signal) {
+    try {
+      const r = await fetch(`${this.baseUrl}/models`, { headers: { Authorization: headers.Authorization || "" }, signal });
+      if (!r.ok) return null;
+      const ids = ((await r.json()).data || []).map((m) => String(m.id || ""));
+      const bare = (id) => id.replace(/^models\//, "");
+      const cur = bare(current);
+      const family = (cur.match(/^[a-z]+/) || [""])[0];
+      const skip = /embed|tts|audio|image|vision-only|live|realtime|transcri|whisper|guard|moderation|veo|imagen|aqa|learnlm|robotics|computer-use|native/i;
+      const cands = ids.filter((id) => bare(id) !== cur && !skip.test(id) && (!family || bare(id).startsWith(family)));
+      const score = (id) => {
+        const b = bare(id);
+        let n = 0;
+        if (/flash-lite|mini|lite|small|instant/i.test(b)) n += 4;
+        else if (/flash/i.test(b)) n += 3;
+        if (/preview|exp/i.test(b)) n -= 2;
+        if (/latest/i.test(b)) n += 1;
+        const v = parseFloat((b.match(/(\d+(?:\.\d+)?)/) || [])[1] || "0");
+        return n * 100 + v;
+      };
+      cands.sort((a, b) => score(b) - score(a));
+      if (!cands[0]) return null;
+      return current.startsWith("models/") || !cands[0].startsWith("models/") ? cands[0] : bare(cands[0]);
+    } catch {
+      return null;
     }
   }
 

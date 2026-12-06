@@ -10,6 +10,8 @@ const port = Number(process.argv[2] || 8091);
 let callId = 0;
 const STEP = Number(process.env.MOCK_STEP_MS || 25);
 let busyOnce = process.env.MOCK_BUSY_ONCE === "1";
+// MOCK_BUSY_MODEL=<name>: that model always answers 503, and /models also lists "<name>-lite".
+const busyModel = process.env.MOCK_BUSY_MODEL || "";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -66,7 +68,7 @@ http.createServer((req, res) => {
   }
   if (req.url.endsWith("/models")) {
     res.writeHead(200, { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" });
-    return res.end(JSON.stringify({ data: [{ id: "mock-scripted" }] }));
+    return res.end(JSON.stringify({ data: [{ id: "mock-scripted" }, ...(busyModel ? [{ id: busyModel }, { id: `${busyModel}-lite` }] : [])] }));
   }
   let raw = "";
   req.on("data", (c) => { raw += c; });
@@ -74,7 +76,7 @@ http.createServer((req, res) => {
     let body = {};
     try { body = JSON.parse(raw || "{}"); } catch {}
     if (!Array.isArray(body.messages)) { res.writeHead(404, { "Access-Control-Allow-Origin": "*" }); return res.end(); }
-    if (busyOnce) {
+    if (busyOnce || (busyModel && body.model === busyModel)) {
       busyOnce = false;
       res.writeHead(503, { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" });
       return res.end(JSON.stringify({ error: { code: 503, message: "This model is currently experiencing high demand.", status: "UNAVAILABLE" } }));

@@ -141,6 +141,7 @@ export class LiveConsole {
     this.started = performance.now();
     this.ended = null;
     this.calls = 0;
+    this.swapNote = null;
     this.tokens = 0;
   }
 
@@ -212,7 +213,7 @@ export class LiveConsole {
             this.root.classList.add("is-error");
           } else {
             this.stage("done");
-            this.summary.textContent = `Done · ${plural(this.calls, "model call")}${this.tokens ? ` · ${this.tokens.toLocaleString()} tokens` : ""}`;
+            this.summary.textContent = `Done · ${plural(this.calls, "model call")}${this.swapNote ? ` · busy model swapped: ${this.swapNote}` : ""}${this.tokens ? ` · ${this.tokens.toLocaleString()} tokens` : ""}`;
           }
         }
         break;
@@ -246,7 +247,11 @@ export class LiveConsole {
           this.setStatus(c, `thinking · call ${c.calls} to ${ev.model || "your model"}`, "think");
         } else if (ev.phase === "update") {
           if (ev.chunkKind === "retry" && ev.retry) {
-            this.setStatus(c, `provider busy (HTTP ${ev.retry.status}) · retry ${ev.retry.attempt} of 3 in ${(ev.retry.waitMs / 1000).toFixed(1)}s`, "error");
+            this.setStatus(c, `${ev.model} is overloaded at the provider (HTTP ${ev.retry.status}) · retry ${ev.retry.attempt} of ${ev.retry.of || 2} in ${(ev.retry.waitMs / 1000).toFixed(1)}s`, "error");
+          }
+          if (ev.chunkKind === "swap" && ev.swap) {
+            this.setStatus(c, `${ev.swap.from} still overloaded · switched to ${ev.swap.to}`, "think");
+            this.swapNote = `${ev.swap.from} → ${ev.swap.to}`;
           }
           if (ev.chunkKind === "reasoning" && ev.reasoningChunk) {
             c.tail = (c.tail + ev.reasoningChunk).slice(-400);
