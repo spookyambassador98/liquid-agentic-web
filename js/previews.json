@@ -71,10 +71,8 @@
         "type_scale": "xlarge",
         "density": "airy",
         "contrast": "high",
-        "font": "sans",
         "motion": "full",
-        "lang": "en",
-        "shape": "round"
+        "lang": "en"
       },
       "blocks": [
         {
@@ -121,7 +119,48 @@
           ],
           "look": "plain"
         }
-      ]
+      ],
+      "design": {
+        "vibe": "Big, calm and clear",
+        "colors": {
+          "bg": "#fbf7ef",
+          "surface": "#ffffff",
+          "text": "#141414",
+          "muted": "#3d3d3d",
+          "accent": "#0b57d0",
+          "accent2": "#f4b400"
+        },
+        "background": {
+          "kind": "solid"
+        },
+        "heading_font": {
+          "family": "Atkinson Hyperlegible",
+          "fallback": "sans"
+        },
+        "body_font": {
+          "family": "Atkinson Hyperlegible",
+          "fallback": "sans"
+        },
+        "heading": {
+          "weight": 700,
+          "case": "none",
+          "scale": 1.1,
+          "tracking": 0
+        },
+        "base_size": 26,
+        "line_height": 1.7,
+        "radius": 20,
+        "border": {
+          "width": 2,
+          "style": "solid"
+        },
+        "shadow": "soft",
+        "effects": [],
+        "columns": 1,
+        "gap": 28,
+        "width": "narrow",
+        "align": "left"
+      }
     }
   },
   "ukrainian": {
@@ -194,10 +233,7 @@
       "style": {
         "type_scale": "large",
         "density": "airy",
-        "palette": "tide",
-        "font": "sans",
-        "lang": "uk",
-        "shape": "round"
+        "lang": "uk"
       },
       "blocks": [
         {
@@ -279,7 +315,48 @@
           "hours": "Понеділок – п'ятниця, 8:30–17:00",
           "place": "Мерія, кімната 114, Harbor Street, 22"
         }
-      ]
+      ],
+      "design": {
+        "vibe": "Спокійно і зрозуміло",
+        "colors": {
+          "bg": "#eef5fb",
+          "surface": "#ffffff",
+          "text": "#0d2333",
+          "muted": "#43607a",
+          "accent": "#0f5fb0",
+          "accent2": "#f2c200"
+        },
+        "background": {
+          "kind": "radial",
+          "color": "#f2c200"
+        },
+        "heading_font": {
+          "family": "Montserrat",
+          "fallback": "sans"
+        },
+        "body_font": {
+          "family": "Noto Sans",
+          "fallback": "sans"
+        },
+        "heading": {
+          "weight": 700,
+          "scale": 1,
+          "tracking": -0.01
+        },
+        "base_size": 20,
+        "line_height": 1.75,
+        "radius": 26,
+        "border": {
+          "width": 1,
+          "style": "solid"
+        },
+        "shadow": "soft",
+        "ornament": "✦",
+        "columns": 1,
+        "gap": 22,
+        "width": "narrow",
+        "align": "left"
+      }
     }
   },
   "rush": {
@@ -356,10 +433,7 @@
       "style": {
         "type_scale": "regular",
         "density": "regular",
-        "palette": "ember",
-        "font": "sans",
-        "lang": "en",
-        "shape": "square"
+        "lang": "en"
       },
       "blocks": [
         {
@@ -410,7 +484,50 @@
           "title": "Heat being cut off?",
           "text": "Shut-off letter in the last 14 days? Ask for up to $1,200 more. Decided within 48 hours."
         }
-      ]
+      ],
+      "design": {
+        "vibe": "Two-minute dash",
+        "colors": {
+          "bg": "#fff7ea",
+          "surface": "#ffffff",
+          "text": "#1d1208",
+          "muted": "#6b5440",
+          "accent": "#d93a0b",
+          "accent2": "#ffb000"
+        },
+        "background": {
+          "kind": "stripes",
+          "angle": 135,
+          "color": "#ffb000"
+        },
+        "heading_font": {
+          "family": "Archivo Black",
+          "fallback": "display"
+        },
+        "body_font": {
+          "family": "Inter Tight",
+          "fallback": "sans"
+        },
+        "heading": {
+          "weight": 400,
+          "case": "upper",
+          "scale": 0.95,
+          "tracking": 0.01
+        },
+        "base_size": 17,
+        "line_height": 1.5,
+        "radius": 4,
+        "border": {
+          "width": 3,
+          "style": "solid"
+        },
+        "shadow": "hard",
+        "ornament": "▶",
+        "columns": 2,
+        "gap": 14,
+        "width": "wide",
+        "align": "left"
+      }
     }
   },
   "shutoff": {
@@ -465,10 +582,7 @@
       "style": {
         "type_scale": "large",
         "density": "regular",
-        "palette": "ember",
-        "font": "sans",
-        "lang": "ar",
-        "shape": "round"
+        "lang": "ar"
       },
       "blocks": [
         {
@@ -525,92 +639,46 @@
           ],
           "look": "accordion"
         }
-      ]
-    }
-  },
-  "redesign": {
-    "say": "I rebuilt the whole site as a dark neon dashboard: your amount, a quick eligibility check, your income limit, the deadline and a call button. Every number is the city's own.",
-    "compose": {
-      "reader": "a whole new site, cyberpunk",
-      "headline": "Winter Heat Relief // at a glance",
-      "layout": "bento",
-      "style": {
-        "type_scale": "large",
-        "density": "airy",
-        "palette": "neon",
-        "font": "mono",
-        "lang": "en",
-        "shape": "square",
-        "accent": "#00f0ff"
-      },
-      "blocks": [
-        {
-          "type": "answer",
-          "size": "m",
-          "title": "Your payment",
-          "big": "$420",
-          "text": "$640 if someone at home is 65 or older, has a disability, or is under 6."
+      ],
+      "design": {
+        "vibe": "عاجل لكن هادئ",
+        "colors": {
+          "bg": "#fff6f0",
+          "surface": "#ffffff",
+          "text": "#24120b",
+          "muted": "#6e4a3c",
+          "accent": "#b8320f",
+          "accent2": "#2f8f6b"
         },
-        {
-          "type": "countdown",
-          "size": "m",
-          "title": "Applications close",
-          "date": "2027-03-31",
-          "time": "17:00",
-          "text": "31 March 2027 at 17:00."
+        "background": {
+          "kind": "mesh"
         },
-        {
-          "type": "checker",
-          "size": "l",
-          "title": "Can I get it?",
-          "questions": [
-            "Have you lived in Marrow Point for 6 months or more?",
-            "Do you pay for your heat, or is it part of your rent?"
-          ],
-          "yes_title": "You can probably get it.",
-          "yes_text": "Check your income limit below, then apply.",
-          "no_text": "Call 555-0142: they will check it with you."
+        "heading_font": {
+          "family": "Cairo",
+          "fallback": "sans"
         },
-        {
-          "type": "lookup",
-          "size": "m",
-          "title": "Income limit",
-          "label": "People in your home",
-          "options": [
-            {
-              "label": "1 person",
-              "value": "$2,430 a month"
-            },
-            {
-              "label": "2 people",
-              "value": "$3,178 a month"
-            },
-            {
-              "label": "3 people",
-              "value": "$3,926 a month"
-            },
-            {
-              "label": "4 people",
-              "value": "$4,674 a month"
-            }
-          ]
+        "body_font": {
+          "family": "Noto Sans Arabic",
+          "fallback": "sans"
         },
-        {
-          "type": "contact",
-          "size": "m",
-          "title": "Talk to a person",
-          "phone": "555-0142",
-          "hours": "Mon–Fri 8:30–17:00",
-          "place": "City Hall, Room 114, 22 Harbor Street."
+        "heading": {
+          "weight": 800,
+          "scale": 1.05,
+          "tracking": 0
         },
-        {
-          "type": "callout",
-          "size": "l",
-          "tone": "urgent",
-          "title": "Heat being cut off?",
-          "text": "Shut-off letter in the last 14 days? Ask for up to $1,200 more, decided within 48 hours."
-        }
-      ]
+        "base_size": 20,
+        "line_height": 1.8,
+        "radius": 18,
+        "border": {
+          "width": 1,
+          "style": "solid"
+        },
+        "shadow": "soft",
+        "columns": 1,
+        "gap": 20,
+        "width": "narrow",
+        "align": "left"
+      }
     }
   }
 }

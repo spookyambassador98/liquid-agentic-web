@@ -4,6 +4,7 @@
 // {ok: false, reason} and change nothing then.
 import { PAGE, lockedFacts, missingFacts, numberTokens } from "./content.js";
 import { checkComposition } from "./composition.js";
+import { describeDesign } from "./design.js";
 
 export const LENS_OPTIONS = {
   type_scale: ["compact", "regular", "large", "xlarge"],
@@ -28,7 +29,7 @@ export function contrastRatio(a, b) {
 
 const RTL_LANGS = new Set(["ar", "he", "fa", "ur", "ps", "yi", "dv", "ku", "sd", "ug"]);
 
-export const DEFAULT_LENS = Object.freeze({
+const BASE_LENS = Object.freeze({
   reader: "",
   type_scale: "regular",
   density: "regular",
@@ -38,11 +39,16 @@ export const DEFAULT_LENS = Object.freeze({
   palette: "ink",
   accent: "",
   lang: "en",
-  order: PAGE.sections.map((s) => s.id),
+  order: [],
   collapse: [],
   highlight: [],
   steps: false,
 });
+
+// The published look of whatever page is open: its sections in their own order.
+export function defaultLens() {
+  return { ...JSON.parse(JSON.stringify(BASE_LENS)), order: PAGE.sections.map((s) => s.id) };
+}
 
 function clone(value) {
   return JSON.parse(JSON.stringify(value));
@@ -52,7 +58,7 @@ export class App {
   static page = null;
 
   constructor() {
-    this.lens = clone(DEFAULT_LENS);
+    this.lens = defaultLens();
     this.rewrites = {}; // section id -> {title, text}
     this.headline = null; // {title, subtitle} rewritten header, or null
     this.composition = null; // a whole new page from the architect (composition.js), or null
@@ -86,7 +92,9 @@ export class App {
 
   getState({ outline = false } = {}) {
     return {
-      page: { agency: PAGE.agency, title: PAGE.title, updated: PAGE.updated },
+      page: { agency: PAGE.agency, title: PAGE.title, updated: PAGE.updated, url: PAGE.url || "" },
+      ...(PAGE.links?.length ? { links: PAGE.links.slice(0, 30).map((l, i) => `${i}: ${l.label}`) } : {}),
+      ...(PAGE.images?.length ? { images: PAGE.images.map((m, i) => `${i}: ${m.alt || "image"}`) } : {}),
       sections: PAGE.sections.map((s) => (outline
         ? { id: s.id, title: s.title, locked_fact_count: lockedFacts(s.text).length, rewritten: Boolean(this.rewrites[s.id]) }
         : {
@@ -215,12 +223,16 @@ export class App {
     }
     if (l.ok) this.lens = l.lens;
     if (c.headline) this.headline = { title: c.headline };
+    this.design = c.design || null;
     this.log("compose", `page rebuilt: ${c.layout}, ${check.built} blocks`);
     this.emit("compose", c);
     if (check.refused.length) this.emit("refused-blocks", check.refused);
     const ln = this.lens;
-    const applied = { layout: c.layout, palette: ln.palette, font: ln.font, type_scale: ln.type_scale, contrast: ln.contrast, shape: c.style.shape, ...(ln.accent ? { accent: ln.accent } : {}) };
-    return { ok: check.ok, built: check.built, layout: c.layout, applied, ...(styleNote ? { style_note: styleNote } : {}), refused: check.refused, reason: check.reason };
+    const applied = c.design
+      ? { layout: c.layout, design: describeDesign(c.design), type_scale: ln.type_scale, contrast: ln.contrast, ...(ln.contrast === "high" ? { note: "high contrast overrides the design's colours" } : {}) }
+      : { layout: c.layout, palette: ln.palette, font: ln.font, type_scale: ln.type_scale, contrast: ln.contrast, shape: c.style.shape, ...(ln.accent ? { accent: ln.accent } : {}) };
+    const notes = [...(check.design_notes || []), ...(styleNote ? [styleNote] : [])];
+    return { ok: check.ok, built: check.built, layout: c.layout, applied, ...(notes.length ? { design_notes: notes } : {}), refused: check.refused, reason: check.reason };
   }
 
   // What a partner site's agent answered, so a partner_note may quote its numbers.
@@ -229,14 +241,29 @@ export class App {
     this.partnerFacts.set(String(label || "partner"), facts);
   }
 
-  reset() {
-    this.lens = clone(DEFAULT_LENS);
+  // Liquid's browser opened another page: it becomes the page everyone works on.
+  load(page) {
+    PAGE.agency = page.agency || "";
+    PAGE.title = page.title || "Untitled page";
+    PAGE.updated = page.updated || "";
+    PAGE.url = page.url || "";
+    PAGE.sections = page.sections;
+    PAGE.links = page.links || [];
+    PAGE.images = page.images || [];
+    this.reset({ silent: true });
+    this.history = [];
+    this.emit("load", page);
+  }
+
+  reset({ silent = false } = {}) {
+    this.design = null;
+    this.lens = defaultLens();
     this.rewrites = {};
     this.headline = null;
     this.composition = null;
     this.partnerFacts = new Map();
     this.log("reset", "original page");
-    this.emit("reset");
+    if (!silent) this.emit("reset");
     return { ok: true, lens: clone(this.lens) };
   }
 
@@ -264,23 +291,24 @@ export class App {
 
   // True when the page differs from the published one (any lens change or rewrite).
   isChanged() {
-    return JSON.stringify(this.lens) !== JSON.stringify(DEFAULT_LENS) || Object.keys(this.rewrites).length > 0 || Boolean(this.headline) || Boolean(this.composition);
+    return JSON.stringify(this.lens) !== JSON.stringify(defaultLens()) || Object.keys(this.rewrites).length > 0 || Boolean(this.headline) || Boolean(this.composition);
   }
 
   // What changed, in a few words, for the before/after switch.
   changeSummary() {
     const parts = [];
     if (this.composition) parts.push(`page rebuilt as ${this.composition.layout}: ${this.composition.blocks.filter((b) => !b.auto).length} blocks`);
+    if (this.design) parts.push(this.design.vibe ? `own design “${this.design.vibe}”` : "own design");
     const n = Object.keys(this.rewrites).length;
     if (n) parts.push(`${n} section${n > 1 ? "s" : ""} rewritten`);
-    const d = DEFAULT_LENS;
+    const d = defaultLens();
     const l = this.lens;
     if (l.lang !== d.lang) parts.push(`language: ${l.lang}`);
     if (l.type_scale !== d.type_scale) parts.push(`type ${l.type_scale}`);
     if (l.contrast !== d.contrast) parts.push(`${l.contrast} contrast`);
     if (l.font !== d.font) parts.push(`${l.font} font`);
     if (l.density !== d.density) parts.push(`${l.density} spacing`);
-    if (l.palette !== d.palette) parts.push(`${l.palette} palette`);
+    if (l.palette !== d.palette && !this.design) parts.push(`${l.palette} palette`);
     const moved = l.order.filter((id, i) => d.order[i] !== id).length;
     if (moved) parts.push(`${moved} sections reordered`);
     if (l.collapse.length) parts.push(`${l.collapse.length} folded`);

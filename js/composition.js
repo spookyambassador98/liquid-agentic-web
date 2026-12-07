@@ -10,16 +10,18 @@
 //   so the whole published page stays one tap away.
 import { PAGE, lockedFacts, numberTokens } from "./content.js";
 import { LENS_OPTIONS } from "./app.js";
+import { cleanDesign } from "./design.js";
 
-export const LAYOUTS = ["story", "bento", "wizard"];
+export const LAYOUTS = ["story", "bento", "wizard", "split", "masonry"];
 export const SHAPES = ["round", "square"];
 export const TONES = ["urgent", "info", "calm"];
 export const LOOKS = ["cards", "accordion", "plain"];
 export const SIZES = ["s", "m", "l"];
-export const BLOCK_TYPES = ["answer", "checker", "lookup", "steps", "countdown", "contact", "callout", "partner_note", "sections"];
+export const BLOCK_TYPES = ["answer", "checker", "lookup", "steps", "cards", "quote", "image", "links", "countdown", "contact", "callout", "partner_note", "sections"];
 export const MAX_BLOCKS = 8;
 
-const SECTION_IDS = PAGE.sections.map((s) => s.id);
+// The page can change (Liquid's browser opens other sites), so read it each time.
+const sectionIds = () => PAGE.sections.map((s) => s.id);
 const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 
 // Every number the published page states.
@@ -94,6 +96,32 @@ function cleanBlock(raw, dates) {
         .map((o) => ({ label: str(o?.label, 40), value: str(o?.value, 40) })).filter((o) => o.label && o.value);
       if (b.options.length < 2) return { ok: false, reason: "lookup needs at least 2 options, each {label, value}." };
       break;
+    case "cards":
+      b.items = (Array.isArray(raw.items) ? raw.items : []).slice(0, 9)
+        .map((o) => ({ title: str(o?.title, 100), text: str(o?.text, 300) })).filter((o) => o.title);
+      if (b.items.length < 2) return { ok: false, reason: "cards needs at least 2 items, each {title, text}." };
+      break;
+    case "quote":
+      b.text = str(raw.text, 400);
+      b.by = str(raw.by, 80);
+      if (!b.text) return { ok: false, reason: "quote needs text: words the page itself says." };
+      break;
+    case "image": {
+      const imgs = PAGE.images || [];
+      const i = Number(raw.image);
+      if (!Number.isInteger(i) || !imgs[i]) return { ok: false, reason: imgs.length ? `image must be an index from read_page images, 0 to ${imgs.length - 1}.` : "This page has no images. Leave the image block out." };
+      b.src = imgs[i].url;
+      b.alt = str(imgs[i].alt, 160);
+      b.text = str(raw.text, 200);
+      break;
+    }
+    case "links": {
+      const all = PAGE.links || [];
+      const ids = (Array.isArray(raw.link_ids) ? raw.link_ids : []).map(Number).filter((i) => Number.isInteger(i) && all[i]);
+      b.links = [...new Set(ids)].slice(0, 12).map((i) => ({ label: all[i].label, url: all[i].url }));
+      if (!b.links.length) return { ok: false, reason: all.length ? `links needs link_ids from read_page links, 0 to ${all.length - 1}.` : "This page has no links. Leave the links block out." };
+      break;
+    }
     case "steps":
       b.items = (Array.isArray(raw.items) ? raw.items : []).slice(0, 7)
         .map((o) => ({ title: str(o?.title, 100), text: str(o?.text, 300) })).filter((o) => o.title);
@@ -123,10 +151,10 @@ function cleanBlock(raw, dates) {
       if (!b.partner || !b.text) return { ok: false, reason: "partner_note needs partner and text: what the partner site's agent answered." };
       break;
     case "sections":
-      b.ids = (Array.isArray(raw.ids) ? raw.ids : []).filter((id) => SECTION_IDS.includes(id));
+      b.ids = (Array.isArray(raw.ids) ? raw.ids : []).filter((id) => sectionIds().includes(id));
       b.ids = [...new Set(b.ids)];
       b.look = LOOKS.includes(raw.look) ? raw.look : "cards";
-      if (!b.ids.length) return { ok: false, reason: `sections needs ids from: ${SECTION_IDS.join(", ")}.` };
+      if (!b.ids.length) return { ok: false, reason: `sections needs ids from: ${sectionIds().join(", ")}.` };
       break;
     default:
       break;
@@ -137,7 +165,7 @@ function cleanBlock(raw, dates) {
 // All the text in a block, for the fact check. The sections block shows the page's own
 // (fact-locked) sections, so it adds nothing to check beyond its title.
 function blockText(b) {
-  const parts = [b.title, b.text, b.big, b.label, b.yes_title, b.yes_text, b.no_text, b.bonus_question, b.bonus_text, b.phone, b.hours, b.place];
+  const parts = [b.title, b.text, b.by, b.big, b.label, b.yes_title, b.yes_text, b.no_text, b.bonus_question, b.bonus_text, b.phone, b.hours, b.place];
   for (const q of b.questions || []) parts.push(q);
   for (const o of b.options || []) parts.push(o.label, o.value);
   for (const it of b.items || []) parts.push(it.title, it.text);
@@ -155,6 +183,14 @@ export function checkComposition(input, { partnerFacts = new Map() } = {}) {
   if (typeof s.lang === "string" && /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/.test(s.lang)) style.lang = s.lang;
   style.shape = SHAPES.includes(s.shape) ? s.shape : "round";
   if (typeof s.accent === "string" && /^#[0-9a-fA-F]{6}$/.test(s.accent)) style.accent = s.accent.toLowerCase();
+
+  // The architect's own design (design.js): clamped, readable, never raw CSS. A marquee
+  // is text, so it passes the fact lock like any block.
+  const { design, notes } = cleanDesign(input?.design);
+  if (design?.marquee) {
+    const bad = inventedNumbers(design.marquee, facts);
+    if (bad.length) { notes.push(`marquee removed by the fact lock: ${bad.join(", ")} is not on the page.`); design.marquee = ""; }
+  }
 
   const layout = LAYOUTS.includes(input?.layout) ? input.layout : "story";
   const rawBlocks = Array.isArray(input?.blocks) ? input.blocks.slice(0, MAX_BLOCKS) : [];
@@ -182,7 +218,7 @@ export function checkComposition(input, { partnerFacts = new Map() } = {}) {
 
   // Nothing lost: every section the blocks leave out goes under "Everything else".
   const shown = new Set(blocks.flatMap((b) => (b.type === "sections" ? b.ids : [])));
-  const rest = SECTION_IDS.filter((id) => !shown.has(id));
+  const rest = sectionIds().filter((id) => !shown.has(id));
   if (rest.length) blocks.push({ type: "sections", title: "", ids: rest, look: "accordion", size: "l", auto: true });
 
   const composition = {
@@ -190,6 +226,7 @@ export function checkComposition(input, { partnerFacts = new Map() } = {}) {
     headline: str(input?.headline, 120),
     layout,
     style,
+    design,
     blocks,
   };
   return {
@@ -197,6 +234,7 @@ export function checkComposition(input, { partnerFacts = new Map() } = {}) {
     composition,
     built: blocks.filter((b) => !b.auto).length,
     refused,
+    design_notes: notes,
     reason: refused.length ? "Some blocks were refused and left out; the rest are on the page. Fix only those and send compose_page again with all blocks." : undefined,
   };
 }

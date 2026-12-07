@@ -12,6 +12,13 @@ Public pages are written once, for nobody in particular. About 54% of U.S. adult
 
 Liquid takes the hint at the end of spec section 7, *"agents auto redesigning a web page as it is being used"*, and makes it safe for pages where getting a number wrong hurts someone.
 
+
+## Any wish, any site
+
+**No themes.** The architect is the designer. From the visitor's own words ("a 90s GeoCities page", "black and gold like a luxury watch", "calm, for my grandma") it writes design tokens in its `compose_page` call: real hex colours, any Google Fonts family, heading weight/case/scale, radius, borders, shadow, glass, tilt, a background pattern built from its colours, motion effects, a marquee, columns and width. [`js/design.js`](js/design.js) clamps every value, refuses anything that is not a colour, number or known word (so nothing reaches CSS raw), and nudges text, muted text and accent until they are readable on their background (4.5:1 / 3:1), separately for the page and the cards. Reader needs still win: high contrast keeps the design's type but swaps in high-contrast colours, and reduced motion stops every effect. A marquee is text, so the fact lock checks it.
+
+**Liquid's browser.** The address bar above the demo opens any public website inside the page. GitHub Pages is static and other sites forbid cross-origin reads, so the page is fetched from the visitor's own browser through [Jina Reader](https://jina.ai/reader/) (`r.jina.ai`, CORS open), and [`js/browse.js`](js/browse.js) turns its Markdown into the same shape as the civic page: sections, links, pictures. From then on the same agents read it, rebuild it and fact-lock it against that site's numbers; links on the rebuilt page open inside Liquid too, and "Rebuild every page I open with my last wish" carries the visitor's wish from site to site. Limits: only what a reader sees (no logins, scripts or forms that post back), the first ~7,000 characters of long pages, and sites that block readers do not open.
+
 ## How it works
 
 | Piece | File |

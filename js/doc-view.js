@@ -3,8 +3,30 @@
 // dissolves and re-forms word by word. Locked facts glow so the visitor can see that
 // numbers survived the rewrite.
 import { PAGE, lockedFacts } from "./content.js";
-import { DEFAULT_LENS } from "./app.js";
+import { defaultLens } from "./app.js";
 import { ComposeView } from "./compose-view.js";
+import { designVars, fontUrls } from "./design.js";
+
+const DESIGN_VARS = Object.keys(designVars({
+  colors: { bg: "#000000", text: "#ffffff", muted: "#999999", accent: "#ff0000", accent2: "#ff0000", on_accent: "#000000", line: "#333333", surface: "#111111", card_text: "#ffffff", card_muted: "#999999", card_accent: "#ff0000", card_on_accent: "#000000", card_line: "#333333" },
+  background: { kind: "solid", angle: 0, color: "#000000" }, fonts: { heading: { family: "", fallback: "serif" }, body: { family: "", fallback: "sans" } },
+  heading: { weight: 400, case: "none", scale: 1, tracking: 0, italic: false }, border: { width: 1, style: "solid" }, shadow: "none", width: "normal",
+}));
+const loadedFonts = new Set();
+
+// Fetch the design's fonts from Google Fonts, once each. A name Google does not know
+// simply falls back to the design's generic family.
+function loadFonts(design) {
+  for (const href of fontUrls(design)) {
+    if (loadedFonts.has(href)) continue;
+    loadedFonts.add(href);
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = href;
+    link.crossOrigin = "anonymous";
+    document.head.append(link);
+  }
+}
 
 const FACT_RE = /([$€£]?\d[\d,.:\-  ]*\d%?|[$€£]?\d%?|[٠-٩۰-۹]+)/g;
 
@@ -55,6 +77,20 @@ export function bodyNodes(text) {
   return frag;
 }
 
+// A link of a page opened in Liquid's browser: it opens there, not in a new tab.
+export function linkButton(l, cls = "doc-link") {
+  const a = el("a", cls, l.label);
+  a.href = l.url;
+  a.rel = "noopener noreferrer";
+  a.title = l.url;
+  a.addEventListener("click", (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    window.LiquidBrowse?.(l.url);
+  });
+  return a;
+}
+
 function wrapWords(container) {
   const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
   const texts = [];
@@ -88,6 +124,47 @@ export class DocView {
     app.on((kind, detail) => this.update(kind, detail));
   }
 
+  // Another page was opened in Liquid's browser: build the document again from it.
+  rebuild() {
+    this.composeView.clear();
+    this.nodes = new Map();
+    this.drafting.clear();
+    this.typed.clear();
+    this.before = false;
+    this.root.classList.remove("is-before", "is-composed");
+    this.build();
+    this.composeView = new ComposeView(this, this.app);
+    this.root.parentElement?.scrollTo?.({ top: 0 });
+  }
+
+  // Links and pictures of a page opened in the browser, under the published text, so the
+  // visitor can keep surfing from the original too.
+  buildExtras() {
+    const links = PAGE.links || [];
+    const images = PAGE.images || [];
+    if (images.length) {
+      const strip = el("div", "doc-gallery");
+      for (const m of images.slice(0, 4)) {
+        const img = document.createElement("img");
+        img.src = m.url;
+        img.alt = m.alt || "";
+        img.loading = "lazy";
+        img.referrerPolicy = "no-referrer";
+        img.addEventListener("error", () => img.remove());
+        strip.append(img);
+      }
+      this.root.querySelector(".doc-head")?.after(strip);
+    }
+    if (links.length) {
+      const nav = el("nav", "doc-links");
+      nav.setAttribute("aria-label", "Links on this page");
+      nav.append(el("p", "doc-links-title", "Links on this page · open them here"));
+      const list = el("div", "doc-links-list");
+      for (const l of links.slice(0, 30)) list.append(linkButton(l));
+      nav.append(list);
+      this.root.append(nav);
+    }
+  }
   build() {
     const { root } = this;
     root.textContent = "";
@@ -96,7 +173,7 @@ export class DocView {
     this.titleNode = el("h3", "doc-title", PAGE.title);
     head.append(this.titleNode);
     const meta = el("div", "doc-meta");
-    meta.append(el("span", "doc-updated", `Updated ${PAGE.updated}`));
+    if (PAGE.updated) meta.append(el("span", "doc-updated", PAGE.url ? PAGE.updated : `Updated ${PAGE.updated}`));
     this.readerBadge = el("span", "doc-reader");
     this.readerBadge.hidden = true;
     meta.append(this.readerBadge);
@@ -127,6 +204,7 @@ export class DocView {
       this.list.append(node);
       this.nodes.set(section.id, { node, h, body, num, lock });
     });
+    this.buildExtras();
     this.paint(false, []);
   }
 
@@ -153,6 +231,7 @@ export class DocView {
 
   update(kind, detail) {
     if (kind === "refused" || kind === "refused-blocks") return;
+    if (kind === "load") { this.rebuild(); return; }
     if (kind === "compose") {
       if (this.before) { this.before = false; this.root.classList.remove("is-before"); }
       this.paint(false, []);
@@ -175,7 +254,7 @@ export class DocView {
 
   paint(animate, changedIds) {
     const { app, root } = this;
-    const lens = this.before ? DEFAULT_LENS : app.lens;
+    const lens = this.before ? defaultLens() : app.lens;
     const gsap = window.gsap;
     const Flip = window.Flip;
     const reduce = lens.motion === "reduced" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -187,8 +266,12 @@ export class DocView {
       scale: lens.type_scale, density: lens.density, contrast: lens.contrast,
       font: lens.font, palette: lens.palette, motion: lens.motion, steps: String(lens.steps),
     });
-    if (lens.accent && lens.contrast !== "high" && !this.before) root.style.setProperty("--d-accent", lens.accent);
-    else root.style.removeProperty("--d-accent");
+    const design = !this.before && app.composition ? app.design : null;
+    this.applyDesign(design, lens.contrast === "high");
+    if (!design) {
+      if (lens.accent && lens.contrast !== "high" && !this.before) root.style.setProperty("--d-accent", lens.accent);
+      else root.style.removeProperty("--d-accent");
+    }
     root.lang = lens.lang;
     root.dir = !this.before && app.isRtl() ? "rtl" : "ltr";
     this.readerBadge.hidden = !lens.reader;
@@ -226,6 +309,27 @@ export class DocView {
         onEnter: (els) => gsap.fromTo(els, { opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1, duration: 0.6 }),
       });
     }
+  }
+
+  // The architect's own design (design.js), as custom properties on the page.
+  // High contrast keeps the design's type and shape but uses the high-contrast colours.
+  applyDesign(design, highContrast = false) {
+    const { root } = this;
+    for (const k of DESIGN_VARS) root.style.removeProperty(k);
+    if (!design) {
+      for (const k of ["design", "effects", "glass", "align"]) delete root.dataset[k];
+      return;
+    }
+    const vars = designVars(design);
+    const colour = new Set(["--d-bg", "--d-fg", "--d-muted", "--d-accent", "--d-accent2", "--d-on-accent", "--d-line", "--d-card", "--d-bg-image", "--d-card-fg", "--d-card-muted", "--d-card-accent", "--d-card-on-accent", "--d-card-line"]);
+    for (const [k, v] of Object.entries(vars)) if (!highContrast || !colour.has(k)) root.style.setProperty(k, v);
+    root.dataset.design = "on";
+    if (!highContrast) root.dataset.palette = "custom";
+    root.dataset.font = "custom";
+    root.dataset.effects = design.effects.join(" ");
+    root.dataset.glass = String(design.glass);
+    root.dataset.align = design.align;
+    loadFonts(design);
   }
 
   // ---- live editing: the visitor watches each change happen ---------------------------

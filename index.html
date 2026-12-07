@@ -14,16 +14,16 @@
   <link rel="preload" href="./fonts/fraunces-latin-full-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./vendor/lenis.css">
-  <link rel="stylesheet" href="./css/style.css?v=20">
-  <link rel="stylesheet" href="./css/doc.css?v=20">
+  <link rel="stylesheet" href="./css/style.css?v=21">
+  <link rel="stylesheet" href="./css/doc.css?v=21">
   <link rel="stylesheet" href="./css/engine.css">
   <script src="./vendor/gsap.min.js" defer></script>
   <script src="./vendor/ScrollTrigger.min.js" defer></script>
   <script src="./vendor/Flip.min.js" defer></script>
   <script src="./vendor/CustomEase.min.js" defer></script>
   <script src="./vendor/lenis.min.js" defer></script>
-  <script type="module" src="./js/main.js?v=20"></script>
-  <script type="module" src="./site.js?v=20"></script>
+  <script type="module" src="./js/main.js?v=21"></script>
+  <script type="module" src="./site.js?v=21"></script>
 </head>
 <body class="is-loading">
   <a class="skip" href="#demo">Skip to the live page</a>
@@ -186,7 +186,12 @@
         <div class="demo-doc-wrap">
           <div class="doc-chrome">
             <span class="doc-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-            <span class="doc-url" aria-hidden="true">marrowpoint.city/heat-relief</span>
+            <form class="doc-nav" id="doc-nav" autocomplete="off" role="search" aria-label="Liquid's browser">
+              <button type="button" class="doc-navbtn" id="nav-back" aria-label="Back" title="Back" disabled>←</button>
+              <button type="button" class="doc-navbtn" id="nav-home" aria-label="Home: the city's page" title="Home: the city's page">⌂</button>
+              <label class="sr-only" for="doc-addr">Open any website here</label>
+              <input id="doc-addr" class="doc-url" name="addr" value="marrowpoint.city/heat-relief" spellcheck="false" inputmode="url" enterkeyhint="go" title="Type any web address: Liquid opens it here and its agents can rebuild it">
+            </form>
             <div class="ba" id="ba" role="group" aria-label="Compare with the published page" hidden>
               <span class="ba-pill" aria-hidden="true"></span>
               <button type="button" data-ba="before" aria-pressed="false">Before</button>
@@ -203,7 +208,6 @@
             <p class="dock-title">Who’s here?</p>
             <p class="dock-sub">Liquid rebuilds the whole site for you: layout, design, working parts and words.</p>
             <div class="dock-chips" role="group" aria-label="Try a reader">
-              <button type="button" class="chip chip-wide" data-preview="redesign" data-reader="Redesign the whole website for me. Make it cyberpunk.">✨ Redesign the whole site</button>
               <button type="button" class="chip" data-preview="elderly" data-reader="I'm 78 and my eyes are not what they were. Make this easier to read.">👵 78, eyes fading</button>
               <button type="button" class="chip" data-preview="ukrainian" data-reader="Я щойно переїхала з України, англійську знаю погано. Що мені робити?">🇺🇦 Just arrived</button>
               <button type="button" class="chip" data-preview="rush" data-reader="I have two minutes on my phone. Just tell me what to do.">⏱ 2 minutes</button>
@@ -212,11 +216,20 @@
             </div>
             <div class="dock-row">
               <label class="sr-only" for="dock-input">Describe yourself, in any language</label>
-              <input id="dock-input" class="dock-input" name="reader" maxlength="400" placeholder="Who are you, or how should the site look? Any language…">
+              <input id="dock-input" class="dock-input" name="reader" maxlength="400" placeholder="Any wish, any language: “a 90s GeoCities page”, “calm, for my grandma”…">
               <button class="dock-go magnetic" type="submit" data-cursor="Shape"><span>Reshape</span></button>
               <button class="dock-reset" type="button" id="dock-reset" title="Back to the published page">Original</button>
             </div>
             <p class="dock-status" id="dock-status" role="status">Connecting the agent network…</p>
+            <div class="dock-surf">
+              <p class="dock-surf-title">🌐 Surf: open any website in the address bar, and the agents rebuild that one too.</p>
+              <div class="dock-surf-row" role="group" aria-label="Open a website">
+                <button type="button" class="surf" data-url="https://www.gov.uk/winter-fuel-payment">gov.uk/winter-fuel-payment</button>
+                <button type="button" class="surf" data-url="https://en.wikipedia.org/wiki/GeoCities">wikipedia: GeoCities</button>
+                <button type="button" class="surf" data-url="https://news.ycombinator.com/">news.ycombinator.com</button>
+              </div>
+              <label class="dock-auto"><input type="checkbox" id="dock-auto" checked> Rebuild every page I open with my last wish</label>
+            </div>
       </form>
           <p class="liquid-says" id="liquid-says" aria-live="polite" hidden></p>
           <div class="pulse-card">

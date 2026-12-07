@@ -4,10 +4,10 @@
 // assemble into the blueprint, one by one. Every block works: the checker asks, the
 // lookup answers, the steps tick off, the countdown runs, the call button dials.
 import { PAGE } from "./content.js";
-import { bodyNodes, factText } from "./doc-view.js";
+import { bodyNodes, factText, linkButton } from "./doc-view.js";
 
 const TYPE_LABEL = {
-  answer: "answer", checker: "eligibility check", lookup: "lookup", steps: "steps", countdown: "deadline",
+  answer: "answer", checker: "eligibility check", lookup: "lookup", steps: "steps", cards: "cards", quote: "quote", image: "picture", links: "links", countdown: "deadline",
   contact: "call card", callout: "callout", partner_note: "partner check", sections: "page sections",
 };
 const UI = {
@@ -118,6 +118,16 @@ export class ComposeView {
       gsap.set(old, { clearProps: "all" });
     }
     this.box.textContent = "";
+    if (c.design?.marquee) {
+      const bar = el("div", "cmp-marquee");
+      bar.setAttribute("aria-label", c.design.marquee);
+      const run = el("div", "cmp-marquee-run");
+      for (let i = 0; i < 4; i++) run.append(el("span", "", `${c.design.marquee}  ${c.design.ornament || "✦"}  `));
+      run.setAttribute("aria-hidden", "true");
+      bar.setAttribute("role", "note");
+      bar.append(run);
+      this.box.append(bar);
+    }
     this.root.classList.add("is-composed");
     this.root.dataset.layout = c.layout;
     this.root.dataset.shape = c.style?.shape || "round";
@@ -153,7 +163,8 @@ export class ComposeView {
     const o = { v: 0 };
     window.gsap.to(o, {
       v: target, duration: 1.2, ease: "expo.out",
-      onUpdate: () => { node.textContent = `${m[1]}${Math.round(o.v).toLocaleString("en-US")}${m[3]}`; },
+      // Keep the page's own way of writing it: "1994" stays a year, "2,430" keeps its comma.
+      onUpdate: () => { const v = Math.round(o.v); node.textContent = `${m[1]}${m[2].includes(",") ? v.toLocaleString("en-US") : v}${m[3]}`; },
     });
   }
 
@@ -164,7 +175,9 @@ export class ComposeView {
     if (b.tone) card.dataset.tone = b.tone;
     if (b.auto) card.classList.add("is-rest");
     if (b.ids) card.dataset.ids = b.ids.join(",");
-    const kicker = el("p", "cmp-kicker", b.auto ? this.t("rest") : this.t("types")[b.type] || TYPE_LABEL[b.type]);
+    const orn = this.app.design?.ornament;
+    const label = b.auto ? this.t("rest") : this.t("types")[b.type] || TYPE_LABEL[b.type];
+    const kicker = el("p", "cmp-kicker", orn ? `${orn} ${label}` : label);
     card.append(kicker);
     if (b.title && b.type !== "answer") card.append(el("h4", "cmp-title", b.title));
     const make = this[`make_${b.type}`];
@@ -183,6 +196,43 @@ export class ComposeView {
     if (b.title) card.append(el("h4", "cmp-title", b.title));
     if (b.big) card.append(el("p", "cmp-big", b.big));
     this.text(card, "cmp-text", b.text);
+  }
+
+  make_cards(card, b) {
+    const grid = el("div", "cmp-cardgrid");
+    for (const it of b.items) {
+      const c = el("div", "cmp-mini");
+      c.append(el("b", "", it.title));
+      this.text(c, "cmp-text", it.text);
+      grid.append(c);
+    }
+    card.append(grid);
+  }
+
+  make_quote(card, b) {
+    const q = el("blockquote", "cmp-quote-text");
+    factText(q, b.text);
+    card.append(q);
+    if (b.by) card.append(el("p", "cmp-muted cmp-by", `— ${b.by}`));
+  }
+
+  make_image(card, b) {
+    const fig = el("figure", "cmp-figure");
+    const img = document.createElement("img");
+    img.src = b.src;
+    img.alt = b.alt || b.title || "";
+    img.loading = "lazy";
+    img.referrerPolicy = "no-referrer";
+    img.addEventListener("error", () => { fig.textContent = ""; fig.append(el("p", "cmp-muted", b.alt || "The picture could not load.")); });
+    fig.append(img);
+    if (b.text) { const cap = el("figcaption", "cmp-muted"); factText(cap, b.text); fig.append(cap); }
+    card.append(fig);
+  }
+
+  make_links(card, b) {
+    const list = el("div", "cmp-linklist");
+    for (const l of b.links) list.append(linkButton(l, "cmp-linkbtn"));
+    card.append(list);
   }
 
   make_callout(card, b) {

@@ -73,6 +73,6 @@ test("a custom accent is applied only when it stands out on the palette", async 
   const faint = page.compose({ ...base, style: { palette: "paper", accent: "#fff8f0" } });
   assert.equal(faint.applied.palette, "paper");
   assert.equal(faint.applied.accent, undefined);
-  assert.match(faint.style_note, /too faint/);
+  assert.match(faint.design_notes.join(" "), /too faint/);
   assert.equal(page.applyLens({ accent: "pink" }).ok, false);
 });

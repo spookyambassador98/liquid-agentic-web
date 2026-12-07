@@ -7,6 +7,12 @@
 import { App } from "./js/app.js";
 import { AgentGraph } from "./js/agent-graph.js";
 import { LiveConsole } from "./js/live-console.js";
+import { PAGE } from "./js/content.js";
+import { fetchPage, normalizeUrl } from "./js/browse.js";
+
+// The city's page, kept so the browser's Home button can bring it back.
+const HOME = JSON.parse(JSON.stringify(PAGE));
+const HOME_ADDR = "marrowpoint.city/heat-relief";
 
 const $ = (s) => document.querySelector(s);
 
@@ -18,6 +24,7 @@ class Liquid {
     Liquid.wireEngineRoom();
     Liquid.wireDock();
     Liquid.wireCompare();
+    Liquid.wireBrowser();
     const status = $("#assistant-status");
     const siteBase = new URL("./", import.meta.url).href;
     Liquid.fillNetworkUrl(siteBase);
@@ -124,8 +131,11 @@ class Liquid {
       chip.addEventListener("click", () => {
         input.value = chip.dataset.reader;
         for (const c of document.querySelectorAll(".chip")) c.classList.toggle("is-active", c === chip);
-        if (!Liquid.hasModel() && chip.dataset.preview) Liquid.preview(chip.dataset.preview);
-        else form.requestSubmit();
+        if (!Liquid.hasModel() && chip.dataset.preview) {
+          // The samples were made for the city's page: go home first.
+          if (Liquid.at) Liquid.goHome().then(() => Liquid.preview(chip.dataset.preview));
+          else Liquid.preview(chip.dataset.preview);
+        } else form.requestSubmit();
       });
     }
     form.addEventListener("submit", (e) => {
@@ -168,6 +178,7 @@ class Liquid {
     }
     if (!Liquid.hasModel()) { Liquid.needModelMessage(); sessionStorage.setItem("liquid-return", "demo"); Liquid.openEngine({ settings: true }); return; }
     Liquid.busy = true;
+    Liquid.lastWish = text;
     $(".demo-side")?.classList.add("is-running");
     const go = $(".dock-go");
     go.disabled = true;
@@ -288,6 +299,99 @@ class Liquid {
     }
   }
 
+  // ---- Liquid's browser ----------------------------------------------------------------
+  // Any address typed above the page opens here (read through Jina Reader, see
+  // js/browse.js), and becomes the page the agents read, rebuild and fact-lock.
+
+  static wireBrowser() {
+    const form = $("#doc-nav");
+    const addr = $("#doc-addr");
+    if (!form) return;
+    Liquid.at = null; // null: the city's page
+    Liquid.trail = [];
+    window.LiquidBrowse = (url) => Liquid.browse(url);
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const v = addr.value.trim();
+      if (!v || v === HOME_ADDR) { Liquid.goHome(); return; }
+      Liquid.browse(v);
+      addr.blur();
+    });
+    addr.addEventListener("focus", () => addr.select());
+    addr.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" || e.isComposing) return;
+      e.preventDefault();
+      e.stopPropagation();
+      form.requestSubmit();
+    });
+    $("#nav-home").addEventListener("click", () => Liquid.goHome());
+    $("#nav-back").addEventListener("click", () => {
+      const prev = Liquid.trail.pop();
+      if (prev === undefined) return;
+      if (prev === null) Liquid.goHome({ push: false });
+      else Liquid.browse(prev, { push: false });
+    });
+    for (const b of document.querySelectorAll(".surf")) b.addEventListener("click", () => Liquid.browse(b.dataset.url));
+  }
+
+  static syncNav() {
+    $("#doc-addr").value = Liquid.at ? Liquid.at.replace(/^https?:\/\//, "").replace(/\/$/, "") : HOME_ADDR;
+    $("#nav-back").disabled = !Liquid.trail.length;
+    $("#doc").setAttribute("aria-label", Liquid.at ? `${PAGE.title}, opened in Liquid's browser` : "Winter Heat Relief Program page");
+  }
+
+  static async goHome({ push = true } = {}) {
+    if (Liquid.busy || Liquid.at === null) return;
+    if (push) Liquid.trail.push(Liquid.at);
+    Liquid.at = null;
+    App.page.load(JSON.parse(JSON.stringify(HOME)));
+    Liquid.afterLoad();
+    Liquid.setDock("Back on the city's page.");
+  }
+
+  static async browse(input, { push = true } = {}) {
+    const url = normalizeUrl(input);
+    if (!url) { Liquid.setDock("That doesn't look like a public web address. Try something like en.wikipedia.org/wiki/Tea."); return; }
+    if (Liquid.busy) { Liquid.setDock("The agents are still working. Open the next page when they finish."); return; }
+    Liquid.busy = true;
+    const wrap = $(".demo-doc-wrap");
+    wrap?.classList.add("is-loading");
+    const host = new URL(url).hostname.replace(/^www\./, "");
+    Liquid.setDock(`Opening ${host} through the reader…`);
+    Liquid.log("browser", `opening ${url}`);
+    let page;
+    try {
+      page = await fetchPage(url);
+    } catch (error) {
+      Liquid.busy = false;
+      wrap?.classList.remove("is-loading");
+      Liquid.setDock(String(error?.message || error));
+      return;
+    }
+    if (push) Liquid.trail.push(Liquid.at);
+    if (Liquid.trail.length > 30) Liquid.trail.shift();
+    Liquid.at = page.url || url;
+    App.page.load(page);
+    Liquid.afterLoad();
+    wrap?.classList.remove("is-loading");
+    Liquid.busy = false;
+    const facts = page.sections.reduce((n, s) => n + (s.text.match(/\d+/g) || []).length, 0);
+    Liquid.log("browser", `${host}: ${page.sections.length} sections, ${page.links.length} links, ${page.images.length} pictures, ${facts} numbers now under the fact lock`);
+    const auto = $("#dock-auto")?.checked && Liquid.lastWish && Liquid.hasModel();
+    Liquid.setDock(auto
+      ? `Opened ${host}. Rebuilding it with your last wish…`
+      : `Opened ${host} as a reader sees it (text, links, pictures; no logins or scripts). ${Liquid.hasModel() ? "Tell Liquid what you want: any style, any reader, any language." : "Connect a model in the engine room to let the agents rebuild it."}`);
+    if (auto) Liquid.reshape(Liquid.lastWish);
+  }
+
+  static afterLoad() {
+    Liquid.say("");
+    Liquid.engine?.resetHistory();
+    Liquid.syncNav();
+    $("#doc-scroll")?.scrollTo({ top: 0 });
+    for (const c of document.querySelectorAll(".chip")) c.classList.remove("is-active");
+  }
+
   // ---- before / after ------------------------------------------------------------------
 
   static wireCompare() {
@@ -334,7 +438,7 @@ class Liquid {
     const b = document.createElement("b");
     if (before) {
       b.textContent = "Before · ";
-      note.append(b, document.createTextNode("the page as the city published it. Press After (or B) to see it shaped for this reader."));
+      note.append(b, document.createTextNode(`the page as ${Liquid.at ? new URL(Liquid.at).hostname.replace(/^www\./, "") : "the city"} published it. Press After (or B) to see it shaped for this reader.`));
     } else {
       b.textContent = "After · ";
       note.append(b, document.createTextNode(`${App.page.changeSummary() || "reshaped"}. Every number is the published one. Press Before (or B) to compare.`));
