@@ -10,9 +10,21 @@ export const LENS_OPTIONS = {
   density: ["airy", "regular", "dense"],
   contrast: ["standard", "high"],
   motion: ["full", "reduced"],
-  font: ["serif", "sans", "readable"],
-  palette: ["ink", "ember", "tide", "moss", "paper"],
+  font: ["serif", "sans", "readable", "mono"],
+  palette: ["ink", "ember", "tide", "moss", "paper", "neon", "noir", "royal", "candy"],
 };
+
+// Page background of each palette, so a custom accent can be checked for contrast.
+export const PALETTE_BG = { ink: "#f5f2eb", ember: "#fff4ea", tide: "#eaf3f7", moss: "#eef2e6", paper: "#fbf8f0", neon: "#0a0614", noir: "#0d0d0f", royal: "#0b1030", candy: "#fff0f6" };
+
+function luminance(hex) {
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+export function contrastRatio(a, b) {
+  const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m);
+  return (x + 0.05) / (y + 0.05);
+}
 
 const RTL_LANGS = new Set(["ar", "he", "fa", "ur", "ps", "yi", "dv", "ku", "sd", "ug"]);
 
@@ -24,6 +36,7 @@ export const DEFAULT_LENS = Object.freeze({
   motion: "full",
   font: "serif",
   palette: "ink",
+  accent: "",
   lang: "en",
   order: PAGE.sections.map((s) => s.id),
   collapse: [],
@@ -96,6 +109,14 @@ export class App {
       if (!values.includes(input[key])) return { ok: false, field: key, reason: `${key} must be one of ${values.join(", ")}.` };
       next[key] = input[key];
     }
+    if (input.accent !== undefined && input.accent !== "") {
+      if (!/^#[0-9a-fA-F]{6}$/.test(input.accent)) return { ok: false, field: "accent", reason: "accent must be a hex color such as #ff2bd6, or empty." };
+      const bg = PALETTE_BG[next.palette] || PALETTE_BG.ink;
+      const ratio = contrastRatio(input.accent, bg);
+      if (ratio < 3) return { ok: false, field: "accent", reason: `accent ${input.accent} is too faint on the ${next.palette} palette (contrast ${ratio.toFixed(1)}, needs 3). Pick a ${luminance(bg) > 0.5 ? "darker" : "brighter"} color.` };
+      next.accent = input.accent.toLowerCase();
+    } else if (input.accent === "") next.accent = "";
+    else if (next.accent && contrastRatio(next.accent, PALETTE_BG[next.palette] || PALETTE_BG.ink) < 3) next.accent = "";
     if (input.reader !== undefined) next.reader = String(input.reader).slice(0, 60);
     if (input.lang !== undefined) {
       if (!/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/.test(input.lang)) return { ok: false, field: "lang", reason: "lang must be a language code such as en, uk, ar or es-MX." };
@@ -182,16 +203,24 @@ export class App {
     if (!check.built) return { ok: false, refused: check.refused, reason: "Every block was refused, so the page did not change. " + (check.reason || "") };
     this.composition = c;
     this.composeCount = (this.composeCount || 0) + 1;
-    const lensPart = { ...c.style };
+    const lensPart = { ...c.style, accent: c.style.accent || "" };
     delete lensPart.shape;
     if (c.reader) lensPart.reader = c.reader;
-    const l = this.checkLens(lensPart);
+    let l = this.checkLens(lensPart);
+    let styleNote = "";
+    if (!l.ok && l.field === "accent") {
+      styleNote = l.reason + " The page uses the palette's own accent instead.";
+      lensPart.accent = "";
+      l = this.checkLens(lensPart);
+    }
     if (l.ok) this.lens = l.lens;
     if (c.headline) this.headline = { title: c.headline };
     this.log("compose", `page rebuilt: ${c.layout}, ${check.built} blocks`);
     this.emit("compose", c);
     if (check.refused.length) this.emit("refused-blocks", check.refused);
-    return { ok: check.ok, built: check.built, layout: c.layout, refused: check.refused, reason: check.reason };
+    const ln = this.lens;
+    const applied = { layout: c.layout, palette: ln.palette, font: ln.font, type_scale: ln.type_scale, contrast: ln.contrast, shape: c.style.shape, ...(ln.accent ? { accent: ln.accent } : {}) };
+    return { ok: check.ok, built: check.built, layout: c.layout, applied, ...(styleNote ? { style_note: styleNote } : {}), refused: check.refused, reason: check.reason };
   }
 
   // What a partner site's agent answered, so a partner_note may quote its numbers.

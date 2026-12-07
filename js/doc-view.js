@@ -187,6 +187,8 @@ export class DocView {
       scale: lens.type_scale, density: lens.density, contrast: lens.contrast,
       font: lens.font, palette: lens.palette, motion: lens.motion, steps: String(lens.steps),
     });
+    if (lens.accent && lens.contrast !== "high" && !this.before) root.style.setProperty("--d-accent", lens.accent);
+    else root.style.removeProperty("--d-accent");
     root.lang = lens.lang;
     root.dir = !this.before && app.isRtl() ? "rtl" : "ltr";
     this.readerBadge.hidden = !lens.reader;

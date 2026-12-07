@@ -42,6 +42,7 @@ class SiteActions {
     for (const [key, values] of Object.entries(LENS_OPTIONS)) {
       props[key] = { type: "string", enum: values, description: LENS_HELP[key] };
     }
+    props.accent = { type: "string", maxLength: 7, description: "Optional accent color as #rrggbb; empty string removes it. It must stand out on the palette's background." };
     return {
       name: "apply_lens",
       description: "Reshape the page's layout and typography for this visitor: size, spacing, contrast, motion, font, palette, language direction, section order, folds and highlights. Only the fields given change. Undoable. Returns the new lens or ok false with a reason.",
@@ -92,6 +93,7 @@ class SiteActions {
       properties: {
         lang: { type: "string", maxLength: 12, description: "Language code of the reader, e.g. en, uk, ar." },
         shape: { type: "string", enum: SHAPES, description: "round is soft and friendly; square is crisp and formal." },
+        accent: { type: "string", maxLength: 7, description: "Optional accent color as #rrggbb for buttons, big numbers and highlights, e.g. #00f0ff for a cyberpunk page. It must stand out on the palette's background." },
       },
     };
     for (const [key, values] of Object.entries(LENS_OPTIONS)) style.properties[key] = { type: "string", enum: values, description: LENS_HELP[key] };
@@ -163,8 +165,8 @@ const LENS_HELP = {
   density: "Spacing. airy helps low vision, dyslexia and stress; dense fits experts.",
   contrast: "high for low vision or bright light.",
   motion: "reduced for vestibular or attention needs, or when the browser asks for it.",
-  font: "serif is the published look; sans is plainer; readable adds letter and line spacing for dyslexia.",
-  palette: "Color mood. paper is calm and high-legibility; ember is warm; tide is cool; moss is soft; ink is the default.",
+  font: "serif is the published look; sans is plainer; readable adds letter and line spacing for dyslexia; mono is techy.",
+  palette: "Color mood. Light: ink (the published look), paper (calm), ember (warm), tide (cool), moss (soft), candy (playful pink). Dark: neon (cyberpunk, magenta on near-black), noir (black and lime), royal (night blue and gold).",
 };
 
 export const registerActions = SiteActions.registerActions;

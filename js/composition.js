@@ -154,6 +154,7 @@ export function checkComposition(input, { partnerFacts = new Map() } = {}) {
   for (const [key, values] of Object.entries(LENS_OPTIONS)) if (values.includes(s[key])) style[key] = s[key];
   if (typeof s.lang === "string" && /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/.test(s.lang)) style.lang = s.lang;
   style.shape = SHAPES.includes(s.shape) ? s.shape : "round";
+  if (typeof s.accent === "string" && /^#[0-9a-fA-F]{6}$/.test(s.accent)) style.accent = s.accent.toLowerCase();
 
   const layout = LAYOUTS.includes(input?.layout) ? input.layout : "story";
   const rawBlocks = Array.isArray(input?.blocks) ? input.blocks.slice(0, MAX_BLOCKS) : [];

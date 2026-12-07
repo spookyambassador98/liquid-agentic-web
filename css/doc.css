@@ -34,6 +34,15 @@
 .doc[data-palette="tide"] { --d-bg: #eaf3f7; --d-fg: #0b2230; --d-accent: #0f6fa8; --d-muted: #4a6878; --d-line: rgba(11,34,48,.14); }
 .doc[data-palette="moss"] { --d-bg: #eef2e6; --d-fg: #18220f; --d-accent: #4d7a1f; --d-muted: #5e6b51; --d-line: rgba(24,34,15,.14); }
 .doc[data-palette="paper"] { --d-bg: #fbf8f0; --d-fg: #222; --d-accent: #333; --d-muted: #666; }
+.doc[data-palette="candy"] { --d-bg: #fff0f6; --d-fg: #2a0a1a; --d-accent: #d1126e; --d-muted: #8a4a68; --d-line: rgba(42,10,26,.14); --d-card: rgba(209,18,110,.05); }
+.doc[data-palette="neon"] { --d-bg: #0a0614; --d-fg: #f3eaff; --d-accent: #ff2bd6; --d-muted: #b69ad6; --d-line: rgba(0,240,255,.28); --d-card: rgba(0,240,255,.05);
+  background: radial-gradient(80% 50% at 100% 0%, rgba(255,43,214,.16), transparent 60%), radial-gradient(70% 50% at 0% 100%, rgba(0,240,255,.12), transparent 60%), repeating-linear-gradient(0deg, rgba(255,255,255,.025) 0 1px, transparent 1px 4px), var(--d-bg); }
+.doc[data-palette="neon"] .cmp-card { box-shadow: 0 0 0 1px color-mix(in srgb, var(--d-accent) 35%, transparent), 0 0 32px -8px color-mix(in srgb, var(--d-accent) 55%, transparent); }
+.doc[data-palette="neon"] :is(.cmp-big, .doc-title) { text-shadow: 0 0 18px color-mix(in srgb, var(--d-accent) 70%, transparent); }
+.doc[data-palette="noir"] { --d-bg: #0d0d0f; --d-fg: #f2f2f2; --d-accent: #d4ff3a; --d-muted: #a3a3a8; --d-line: rgba(255,255,255,.16); --d-card: rgba(255,255,255,.045); }
+.doc[data-palette="royal"] { --d-bg: #0b1030; --d-fg: #eef1ff; --d-accent: #ffb020; --d-muted: #a8b0d8; --d-line: rgba(238,241,255,.16); --d-card: rgba(238,241,255,.05);
+  background: radial-gradient(90% 60% at 50% 0%, rgba(90,110,255,.22), transparent 70%), var(--d-bg); }
+.doc[data-font="mono"] { --d-body-font: var(--mono); --d-font: var(--mono); --d-track: -.01em; }
 .doc[data-contrast="high"] { --d-bg: #000; --d-fg: #fff; --d-muted: #e6e6e6; --d-accent: #ffe14d; --d-line: rgba(255,255,255,.4); --d-card: rgba(255,255,255,.06); }
 .doc[dir="rtl"] { --d-body-font: "Segoe UI", "Noto Sans Arabic", "Geeza Pro", Tahoma, system-ui, sans-serif; --d-font: var(--d-body-font); --d-track: 0; }
 
@@ -80,6 +89,20 @@
 
 /* ---------- side: live agent graph ---------- */
 .demo-side { position: sticky; top: 96px; display: flex; flex-direction: column; gap: 16px; max-height: calc(100vh - 112px); }
+/* Wide screens: the demo is one screen, like an app. The city's page scrolls inside its own
+   window, and the agents' column fits beside it, so nothing spills into the next section. */
+@media (min-width: 1001px) {
+  .demo-grid { height: calc(100svh - 120px); min-height: 620px; align-items: stretch; }
+  .demo-doc-wrap { display: flex; flex-direction: column; min-height: 0; }
+  .doc-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(127,127,127,.45) transparent; }
+  .doc-scroll:focus-visible { outline: 2px solid var(--lime); outline-offset: -2px; }
+  .demo-side { position: relative; top: 0; max-height: none; height: 100%; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; border-radius: 24px; }
+  .demo-side::-webkit-scrollbar { display: none; }
+  .demo-grid .demo-side > .pulse-card { min-height: 470px; }
+  .demo-side.is-running :is(.dock-chips, .dock-sub) { display: none; }
+  .demo-side .liquid-says { max-height: 30vh; overflow-y: auto; overscroll-behavior: contain; }
+  .lc-feed { max-height: none; min-height: 0; }
+}
 .demo-side > * { flex: none; }
 .demo-side > .pulse-card { flex: 1 1 auto; min-height: 320px; display: flex; flex-direction: column; }
 .pulse-card .live-console { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }

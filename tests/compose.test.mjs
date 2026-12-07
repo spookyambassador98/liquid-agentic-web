@@ -62,3 +62,17 @@ test("reset puts the published page back", () => {
   assert.equal(page.composition, null);
   assert.equal(page.isChanged(), false);
 });
+
+test("a custom accent is applied only when it stands out on the palette", async () => {
+  const { App } = await import("../js/app.js");
+  const page = new App();
+  const base = { layout: "bento", blocks: [{ type: "answer", title: "You get", big: "$420", text: "Most homes." }, { type: "contact", title: "Call", phone: "555-0142" }] };
+  const good = page.compose({ ...base, style: { palette: "neon", accent: "#00f0ff" } });
+  assert.equal(good.applied.palette, "neon");
+  assert.equal(good.applied.accent, "#00f0ff");
+  const faint = page.compose({ ...base, style: { palette: "paper", accent: "#fff8f0" } });
+  assert.equal(faint.applied.palette, "paper");
+  assert.equal(faint.applied.accent, undefined);
+  assert.match(faint.style_note, /too faint/);
+  assert.equal(page.applyLens({ accent: "pink" }).ok, false);
+});

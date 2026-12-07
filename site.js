@@ -173,6 +173,7 @@ class Liquid {
     go.disabled = true;
     go.classList.add("is-busy");
     Liquid.say("");
+    $("#doc-scroll")?.scrollTo({ top: 0, behavior: "smooth" });
     Liquid.setDock("Liquid is reading the page and you… Follow every step in Agents at work.");
     Liquid.bringConsoleIntoView();
     const started = performance.now();
@@ -236,6 +237,7 @@ class Liquid {
       go.disabled = true;
       $(".demo-side")?.classList.add("is-running");
       Liquid.say("");
+      $("#doc-scroll")?.scrollTo({ top: 0, behavior: "smooth" });
       Liquid.setDock("Sample run: watch the page change one detail at a time…");
       Liquid.bringConsoleIntoView();
       let r;

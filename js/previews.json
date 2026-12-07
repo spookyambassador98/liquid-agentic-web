@@ -529,18 +529,19 @@
     }
   },
   "redesign": {
-    "say": "I rebuilt the whole site as a dashboard: your amount, a quick eligibility check, your income limit, the deadline and a call button. Every number is the city's own.",
+    "say": "I rebuilt the whole site as a dark neon dashboard: your amount, a quick eligibility check, your income limit, the deadline and a call button. Every number is the city's own.",
     "compose": {
-      "reader": "a whole new site, modern",
-      "headline": "Winter Heat Relief, at a glance",
+      "reader": "a whole new site, cyberpunk",
+      "headline": "Winter Heat Relief // at a glance",
       "layout": "bento",
       "style": {
         "type_scale": "large",
         "density": "airy",
-        "palette": "tide",
-        "font": "sans",
+        "palette": "neon",
+        "font": "mono",
         "lang": "en",
-        "shape": "square"
+        "shape": "square",
+        "accent": "#00f0ff"
       },
       "blocks": [
         {

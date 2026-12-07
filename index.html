@@ -14,16 +14,16 @@
   <link rel="preload" href="./fonts/fraunces-latin-full-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./vendor/lenis.css">
-  <link rel="stylesheet" href="./css/style.css?v=19">
-  <link rel="stylesheet" href="./css/doc.css?v=19">
+  <link rel="stylesheet" href="./css/style.css?v=20">
+  <link rel="stylesheet" href="./css/doc.css?v=20">
   <link rel="stylesheet" href="./css/engine.css">
   <script src="./vendor/gsap.min.js" defer></script>
   <script src="./vendor/ScrollTrigger.min.js" defer></script>
   <script src="./vendor/Flip.min.js" defer></script>
   <script src="./vendor/CustomEase.min.js" defer></script>
   <script src="./vendor/lenis.min.js" defer></script>
-  <script type="module" src="./js/main.js?v=19"></script>
-  <script type="module" src="./site.js?v=19"></script>
+  <script type="module" src="./js/main.js?v=20"></script>
+  <script type="module" src="./site.js?v=20"></script>
 </head>
 <body class="is-loading">
   <a class="skip" href="#demo">Skip to the live page</a>
@@ -194,14 +194,16 @@
             </div>
           </div>
           <p class="ba-note" id="ba-note" hidden></p>
-          <article id="doc" class="doc" aria-label="Winter Heat Relief Program page" aria-live="polite"></article>
+          <div class="doc-scroll" id="doc-scroll" data-lenis-prevent tabindex="0" aria-label="The city's page: scroll inside it">
+            <article id="doc" class="doc" aria-label="Winter Heat Relief Program page" aria-live="polite"></article>
+          </div>
         </div>
-        <aside class="demo-side" aria-label="Reshape the page">
+        <aside class="demo-side" aria-label="Reshape the page" data-lenis-prevent>
           <form class="dock" id="dock" autocomplete="off">
             <p class="dock-title">Who’s here?</p>
             <p class="dock-sub">Liquid rebuilds the whole site for you: layout, design, working parts and words.</p>
             <div class="dock-chips" role="group" aria-label="Try a reader">
-              <button type="button" class="chip chip-wide" data-preview="redesign" data-reader="Redesign the whole website for me. Make it modern.">✨ Redesign the whole site</button>
+              <button type="button" class="chip chip-wide" data-preview="redesign" data-reader="Redesign the whole website for me. Make it cyberpunk.">✨ Redesign the whole site</button>
               <button type="button" class="chip" data-preview="elderly" data-reader="I'm 78 and my eyes are not what they were. Make this easier to read.">👵 78, eyes fading</button>
               <button type="button" class="chip" data-preview="ukrainian" data-reader="Я щойно переїхала з України, англійську знаю погано. Що мені робити?">🇺🇦 Just arrived</button>
               <button type="button" class="chip" data-preview="rush" data-reader="I have two minutes on my phone. Just tell me what to do.">⏱ 2 minutes</button>

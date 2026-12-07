@@ -154,6 +154,14 @@ export class LiveEdits {
     const node = id === "head" ? this.doc.titleNode : this.doc.nodes.get(id)?.node;
     if (!node) return;
     const box = node.getBoundingClientRect();
+    // Wide screens: the page has its own scroll window; follow the edit inside it.
+    const sc = document.querySelector("#doc-scroll");
+    if (sc && sc.scrollHeight > sc.clientHeight + 4 && getComputedStyle(sc).overflowY !== "visible") {
+      const r = sc.getBoundingClientRect();
+      if (box.top > r.top + 40 && box.top < r.top + r.height * 0.55) return;
+      sc.scrollTo({ top: sc.scrollTop + box.top - r.top - 60, behavior: "smooth" });
+      return;
+    }
     const vh = window.innerHeight;
     if (box.top > 110 && box.top < vh * 0.55) return;
     let target = window.scrollY + box.top - 140;
@@ -167,6 +175,7 @@ export class LiveEdits {
     if (window.LiquidScroll) window.LiquidScroll.scrollTo(target, { duration: 0.9 });
     else window.scrollTo({ top: target, behavior: "smooth" });
   }
+
 
   // ---- played site actions -----------------------------------------------------------
 
