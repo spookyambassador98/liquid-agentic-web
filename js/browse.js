@@ -88,7 +88,7 @@ export function parseReader(json, requested) {
   let cur = { title: "", lines: [] };
   const push = () => {
     const text = cur.lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
-    if (text.length > 40 || (text && cur.title)) sections.push({ title: cur.title, text });
+    if (text.length > 40 || (text && cur.title && !/^skip/i.test(text))) sections.push({ title: cur.title, text });
   };
   for (let i = 0; i < lines.length; i++) {
     const raw = lines[i];
@@ -114,7 +114,7 @@ export function parseReader(json, requested) {
   const out = [];
   let total = 0;
   for (const s of sections) {
-    if (out.length >= MAX_SECTIONS || total >= MAX_TOTAL_CHARS) break;
+    if (out.length >= MAX_SECTIONS || MAX_TOTAL_CHARS - total < 240) break;
     let text = s.text.slice(0, Math.min(MAX_SECTION_CHARS, MAX_TOTAL_CHARS - total));
     if (text.length < s.text.length) text = text.replace(/\s+\S*$/, "") + " …";
     total += text.length;
