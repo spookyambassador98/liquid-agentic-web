@@ -36,6 +36,7 @@ void main(){
   float a = exp(-d*d*9.) + exp(-d*d*2.) * .35;
   // a four-point glint across the corner
   a += (exp(-abs(q.x)*90.) + exp(-abs(q.y)*90.)) * exp(-d*d*3.) * .5;
+  a *= 1. - smoothstep(.55, 1., d); // round off: no square edge where copies overlap
   gl_FragColor = vec4(mix(vCol.rgb, vec3(1.), exp(-d*d*40.)), vCol.a * a);
 }`;
 
@@ -168,9 +169,10 @@ export function startTesseract(canvas, heroState) {
     const camDist = 5.4 + 0.9 * smooth(0.44, 0.7, p) * (1 - fly) - 5.1 * fly * fly;
     const focal = (mobile ? 1.15 : 1.55) * H;
     const cx = W * (mobile ? 0.5 : 0.5 + 0.22 * (1 - come));
-    const cy = H * (mobile ? 0.27 + 0.2 * come : 0.42 + 0.06 * come);
-    const sc = mobile ? 0.32 * (1 + 0.08 * come) * (1 + 0.4 * smooth(0.5, 0.74, p)) : 0.5 * (1 + 0.18 * come);
-    const fade = 1 - smooth(0.9, 1, p);
+    const cy = H * (mobile ? 0.2 + 0.27 * come : 0.42 + 0.06 * come);
+    const sc = mobile ? (0.26 + 0.07 * come) * (1 + 0.4 * smooth(0.5, 0.74, p)) : 0.5 * (1 + 0.18 * come);
+    // on phones the object sits above the headline; it stays softer until the text lifts
+    const fade = (1 - smooth(0.9, 1, p)) * (mobile ? 0.62 + 0.38 * come : 1);
     const ry = spin + (mouse[0] - 0.5) * 0.9 * (1 - fly);
     const rx = 0.42 + (0.5 - mouse[1]) * 0.6 * (1 - fly) - 0.22 * smooth(0.44, 0.74, p) + 0.25 * fly;
     const cyr = Math.cos(ry), syr = Math.sin(ry), cxr = Math.cos(rx), sxr = Math.sin(rx);
