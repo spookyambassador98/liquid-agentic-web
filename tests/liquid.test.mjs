@@ -97,7 +97,9 @@ test("every no-key preview keeps all locked facts and a valid lens", () => {
   const previews = JSON.parse(readFileSync(new URL("../js/previews.json", import.meta.url)));
   for (const [name, p] of Object.entries(previews)) {
     const page = new App();
-    assert.equal(page.applyLens(p.lens).ok, true, name);
+    if (p.lens) assert.equal(page.applyLens(p.lens).ok, true, name);
+    assert.ok(p.sections || p.compose, name);
+    if (!p.sections) continue; // a design-only sample: compose.test.mjs checks its blocks
     const r = page.rewriteSections({ headline: p.headline, sections: p.sections });
     assert.deepEqual(r.refused, [], name);
     assert.equal(r.accepted.length, PAGE.sections.length, name);

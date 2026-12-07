@@ -69,6 +69,10 @@ function plan(body) {
   // front agent: read, writer, the partner when the reader has a shut-off, architect
   const userText = body.messages.find((m) => m.role === "user")?.content || "";
   const partner = find(/marrow_power/);
+  // MOCK_ASK_FIRST=1: like a small model, the first turn answers with a question instead of tools.
+  if (process.env.MOCK_ASK_FIRST === "1" && body.messages.filter((m) => m.role === "user").length === 1 && !toolMsgs.length) {
+    return { content: "Could you tell me a bit about who will read this page?" };
+  }
   const steps = [
     { toolCalls: [{ name: find(/read_page/), args: { outline: true } }] },
     { toolCalls: [{ name: find(/plain_writer/), args: { request: "Reader: 78, low vision. English, plain words, short lines. Amounts and apply matter most." } }] },

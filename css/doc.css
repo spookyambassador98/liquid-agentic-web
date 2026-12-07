@@ -95,7 +95,10 @@
 
 /* ---------- dock ---------- */
 .dock { padding: 16px; border-radius: 24px; background: rgba(18,18,26,.78); border: 1px solid rgba(255,255,255,.12); backdrop-filter: blur(20px) saturate(1.4); box-shadow: 0 30px 80px -20px rgba(0,0,0,.7); }
-.dock-title { margin: 0 0 12px; font: 400 22px/1.15 var(--serif); letter-spacing: -.01em; }
+.dock-title { margin: 0 0 6px; font: 400 22px/1.15 var(--serif); letter-spacing: -.01em; }
+.dock-sub { margin: 0 0 14px; font-size: 13.5px; line-height: 1.45; color: var(--muted, rgba(255,255,255,.62)); }
+.chip.chip-wide { flex-basis: 100%; justify-content: center; background: linear-gradient(100deg, rgba(212,255,58,.16), rgba(120,90,255,.18)); border-color: rgba(212,255,58,.45); }
+.chip.chip-wide.is-active { background: var(--lime); }
 .dock-chips { display: flex; gap: 8px; flex-wrap: wrap; padding-bottom: 12px; }
 .chip { flex: none; background: rgba(255,255,255,.06); border: 1px solid var(--line); border-radius: 99px; padding: 8px 12px; font-size: 13px; transition: background .3s, border-color .3s, transform .3s var(--ease); }
 .chip:hover { background: rgba(255,255,255,.12); transform: translateY(-2px); }
@@ -116,7 +119,7 @@
   .demo-grid { display: flex; flex-direction: column; }
   .demo { padding-bottom: 260px; }
   body.demo-in-view .dock { position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 60; padding: 12px; }
-  body.demo-in-view .dock-title { display: none; }
+  body.demo-in-view .dock-title, body.demo-in-view .dock-sub { display: none; }
   .dock-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .doc { padding: 22px; }
   .doc-body, .doc[data-steps="true"] .doc-body { padding-inline-start: 0; }
@@ -179,7 +182,7 @@
 
 /* While agents run, the dock folds down so the live console gets the room. */
 @media (min-width: 1001px) {
-  .demo-side.is-running .dock-chips, .demo-side.is-running .dock-title { display: none; }
+  .demo-side.is-running .dock-chips, .demo-side.is-running .dock-title, .demo-side.is-running .dock-sub { display: none; }
   .demo-side.is-running .dock { padding-block: 14px; }
   .demo-side.is-running .liquid-says { display: none; }
 }
@@ -282,8 +285,8 @@ ol.cmp-steps li.is-done .cmp-tick::after { content: "✓"; font-size: 18px; }
 ol.cmp-steps b { display: block; font-size: 1.05em; margin-top: .45em; }
 
 .cmp-clock { display: flex; gap: 10px; margin: .2em 0 .6em; }
-.cmp-clock div { flex: 1; text-align: center; padding: .6em .3em; border-radius: calc(var(--r) * .7); background: var(--d-fg); color: var(--d-bg); }
-.cmp-clock b { display: block; font: 700 calc(var(--d-size) * 2.6)/1 var(--sans); font-variant-numeric: tabular-nums; letter-spacing: -.03em; }
+.cmp-clock div { flex: 1 1 0; min-width: 0; container-type: inline-size; text-align: center; padding: .6em .3em; border-radius: calc(var(--r) * .7); background: var(--d-fg); color: var(--d-bg); }
+.cmp-clock b { display: block; font: 700 min(calc(var(--d-size) * 2.6), 34cqi)/1 var(--sans); font-variant-numeric: tabular-nums; letter-spacing: -.03em; }
 .cmp-clock span { font: 600 11px/1.6 var(--mono); text-transform: uppercase; letter-spacing: .1em; opacity: .7; }
 .cmp-countdown .cmp-btn { margin-top: 1em; }
 

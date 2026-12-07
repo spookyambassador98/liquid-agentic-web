@@ -14,24 +14,29 @@
   <link rel="preload" href="./fonts/fraunces-latin-full-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./vendor/lenis.css">
-  <link rel="stylesheet" href="./css/style.css">
-  <link rel="stylesheet" href="./css/doc.css?v=18">
+  <link rel="stylesheet" href="./css/style.css?v=19">
+  <link rel="stylesheet" href="./css/doc.css?v=19">
   <link rel="stylesheet" href="./css/engine.css">
   <script src="./vendor/gsap.min.js" defer></script>
   <script src="./vendor/ScrollTrigger.min.js" defer></script>
   <script src="./vendor/Flip.min.js" defer></script>
   <script src="./vendor/CustomEase.min.js" defer></script>
   <script src="./vendor/lenis.min.js" defer></script>
-  <script type="module" src="./js/main.js"></script>
-  <script type="module" src="./site.js?v=18"></script>
+  <script type="module" src="./js/main.js?v=19"></script>
+  <script type="module" src="./site.js?v=19"></script>
 </head>
 <body class="is-loading">
   <a class="skip" href="#demo">Skip to the live page</a>
 
-  <!-- Preloader: the word condenses out of liquid -->
+  <!-- Preloader: one page rebuilds itself for four readers before the site opens -->
   <div class="loader" aria-hidden="true">
-    <div class="loader-word"><span>L</span><span>i</span><span>q</span><span>u</span><span>i</span><span>d</span></div>
-    <div class="loader-bar"><i></i></div>
+    <div class="ld-stage">
+      <div class="ld-frame is-doc">
+        <i class="ld-b b1"></i><i class="ld-b b2"><b>$420</b></i><i class="ld-b b3"></i><i class="ld-b b4"></i><i class="ld-b b5"></i><i class="ld-b b6"></i>
+      </div>
+      <p class="ld-cap"><span>One page.</span></p>
+    </div>
+    <div class="ld-foot"><span class="ld-brand">Liquid</span><span class="ld-who">rebuilding for every reader</span><span class="ld-pct">000</span></div>
   </div>
 
   <div class="cursor" aria-hidden="true"><span class="cursor-dot"></span><span class="cursor-label"></span></div>
@@ -115,21 +120,21 @@
     <section id="morph" class="prism" aria-labelledby="prism-title">
       <div class="prism-pin">
         <div class="prism-copy">
-          <p class="eyebrow">02 — One page, a print for every reader</p>
+          <p class="eyebrow">02 — One page, a new site for every reader</p>
           <h2 id="prism-title" class="prism-title">
             <span class="prism-line is-on" data-step="0">One page.</span>
             <span class="prism-line" data-step="1">Five readers.</span>
-            <span class="prism-line" data-step="2">One print each.</span>
+            <span class="prism-line" data-step="2">Five different sites.</span>
             <span class="prism-line" data-step="3">Three agents. Four layers.</span>
             <span class="prism-line" data-step="4">The numbers never move.</span>
           </h2>
-          <p class="prism-sub" data-sub>This is one section of the city's page. Scroll to watch it split into the prints Liquid makes for five different readers.</p>
+          <p class="prism-sub" data-sub>This is the city's page. Scroll to watch Liquid rebuild it as five different sites for five readers: new layout, new design, new buttons, new words.</p>
           <ol class="prism-steps" aria-hidden="true"><li class="is-on"></li><li></li><li></li><li></li><li></li></ol>
         </div>
         <div class="prism-stage" aria-hidden="true">
           <div class="prism-scaler"><div class="prism-world"></div></div>
         </div>
-        <p class="prism-note">Illustration of one section. Every print keeps all six locked numbers: 420, 640, 65, 6, 14, 1,200.</p>
+        <p class="prism-note">Illustration of one section. Every version keeps all six locked numbers: 420, 640, 65, 6, 14, 1,200.</p>
       </div>
     </section>
 
@@ -193,8 +198,10 @@
         </div>
         <aside class="demo-side" aria-label="Reshape the page">
           <form class="dock" id="dock" autocomplete="off">
-            <p class="dock-title">Who is reading?</p>
+            <p class="dock-title">Who’s here?</p>
+            <p class="dock-sub">Liquid rebuilds the whole site for you: layout, design, working parts and words.</p>
             <div class="dock-chips" role="group" aria-label="Try a reader">
+              <button type="button" class="chip chip-wide" data-preview="redesign" data-reader="Redesign the whole website for me. Make it modern.">✨ Redesign the whole site</button>
               <button type="button" class="chip" data-preview="elderly" data-reader="I'm 78 and my eyes are not what they were. Make this easier to read.">👵 78, eyes fading</button>
               <button type="button" class="chip" data-preview="ukrainian" data-reader="Я щойно переїхала з України, англійську знаю погано. Що мені робити?">🇺🇦 Just arrived</button>
               <button type="button" class="chip" data-preview="rush" data-reader="I have two minutes on my phone. Just tell me what to do.">⏱ 2 minutes</button>
@@ -203,7 +210,7 @@
             </div>
             <div class="dock-row">
               <label class="sr-only" for="dock-input">Describe yourself, in any language</label>
-              <input id="dock-input" class="dock-input" name="reader" maxlength="400" placeholder="Describe yourself, in any language…">
+              <input id="dock-input" class="dock-input" name="reader" maxlength="400" placeholder="Who are you, or how should the site look? Any language…">
               <button class="dock-go magnetic" type="submit" data-cursor="Shape"><span>Reshape</span></button>
               <button class="dock-reset" type="button" id="dock-reset" title="Back to the published page">Original</button>
             </div>

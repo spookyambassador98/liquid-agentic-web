@@ -99,3 +99,7 @@ account numbers. Partner URL:
 same host as Liquid, so the runtime shows no consent card; a partner on another host would
 get one. A partner note may only quote numbers that the partner's agent answered in that
 run.
+
+## Every message rebuilds the page
+
+The front agent treats any visitor message, even "reshape the whole website", as a request to rebuild the page, and never answers with a question. Small models sometimes do anyway, so the page holds them to it: if a turn ends without a `compose_page` call, Liquid asks once more in the same conversation, firmly, and says plainly if the model still did not rebuild. The mock (`MOCK_ASK_FIRST=1 node tests/mock-llm.mjs 8091`) plays a model that asks a question first.

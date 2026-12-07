@@ -1,5 +1,5 @@
 // The prism: a pinned 3D scroll scene. One section of the city's page fans out into the
-// five prints Liquid makes for five readers, the prints merge back into one, and that
+// five sites Liquid builds for five readers, the prints merge back into one, and that
 // one splits into the four layers the agents own (paper and layout from architect,
 // words from plain_writer, numbers held by the fact lock), then closes again.
 // Built from real DOM text in CSS 3D, so every print stays crisp and readable.
@@ -10,8 +10,8 @@ const H = 680;
 const SHRINK = 0.74;
 const HERO = 3; // the print that splits into layers (lime: reads well on the dark page) // the illustration sizes in MORPHS were drawn for a larger card
 const LAYERS = [
-  ["paper", "Paper", "palette · contrast", "architect"],
-  ["layout", "Layout", "order · size · spacing", "architect"],
+  ["paper", "Design", "palette · type · shape", "architect"],
+  ["layout", "Layout", "grid · blocks · buttons", "architect"],
   ["words", "Words", "language · reading level", "plain_writer"],
   ["facts", "Numbers", "locked · never rewritten", "fact lock"],
 ];
@@ -34,34 +34,67 @@ function facts(parent, text) {
   if (last < text.length) parent.append(document.createTextNode(text.slice(last)));
 }
 
-// One print of the section, as a card.
-function print(v, cls) {
-  const card = el("div", cls);
-  const st = v.style;
-  card.lang = st.lang;
-  card.dir = st.dir;
-  card.style.cssText = `--bg:${st.bg};--fg:${st.fg};--accent:${st.accent};font-family:${st.font};font-size:${Math.round(st.size * SHRINK)}px;line-height:${st.lh};width:${W}px;height:${H}px;`;
-  const tag = el("p", "pc-tag", v.tag);
-  const title = el("h3", "pc-title", v.title);
-  title.style.fontSize = `${Math.round(st.titleSize * SHRINK)}px`;
-  const body = el("div", "pc-body");
+// One print of the section: a small site of its own (kind = the architect's layout).
+function lines(parent, text, facts_) {
   let list = null;
-  for (const line of v.text.split("\n")) {
+  for (const line of text.split("\n")) {
     const step = line.match(/^\d+\.\s+(.*)$/);
     if (step) {
-      if (!list) { list = el("ol"); body.append(list); }
+      if (!list) { list = el("ol"); parent.append(list); }
       const li = el("li");
-      facts(li, step[1]);
+      facts_(li, step[1]);
       list.append(li);
     } else {
       list = null;
       const p = el("p");
-      facts(p, line);
-      body.append(p);
+      facts_(p, line);
+      parent.append(p);
     }
   }
+}
+
+function print(v, cls) {
+  const card = el("div", `${cls} k-${v.kind || "doc"}`);
+  const st = v.style;
+  card.lang = st.lang;
+  card.dir = st.dir;
+  card.style.cssText = `--bg:${st.bg};--fg:${st.fg};--accent:${st.accent};font-family:${st.font};font-size:${Math.round(st.size * SHRINK)}px;line-height:${st.lh};width:${W}px;height:${H}px;`;
+  const head = el("div", "pc-head");
+  head.append(el("p", "pc-tag", v.tag), el("span", "pc-ui pc-kind", v.site || ""));
+  const title = el("h3", "pc-title", v.title);
+  title.style.fontSize = `${Math.round(st.titleSize * SHRINK)}px`;
+  const body = el("div", "pc-body");
+  const kind = v.kind || "doc";
+  if (kind === "bento") {
+    // Each line becomes a tile; a call tile closes the grid.
+    body.classList.add("pc-grid");
+    v.text.split("\n").forEach((line, i) => {
+      const t = el("div", `pc-ui pc-tile${i === 0 ? " is-wide" : ""}`);
+      const p = el("p");
+      facts(p, line.replace(/^\d+\.\s+/, ""));
+      t.append(p);
+      body.append(t);
+    });
+    body.append(el("div", "pc-ui pc-tile pc-btn", `☎ ${v.call}`));
+  } else {
+    lines(body, v.text, facts);
+  }
+  const parts = [head];
+  if (kind === "wizard") {
+    const prog = el("div", "pc-ui pc-prog");
+    prog.append(el("i", "is-on"), el("i"), el("i"), el("span", "", v.step));
+    parts.push(prog);
+  }
+  if (kind === "alert") parts.push(el("div", "pc-ui pc-alert", v.alert));
+  parts.push(title, body);
+  if (kind === "story" || kind === "alert") parts.push(el("div", "pc-ui pc-btn", `☎ ${v.call}`));
+  if (kind === "wizard") {
+    const row = el("div", "pc-row");
+    row.append(el("span", "pc-ui pc-btn", v.yes), el("span", "pc-ui pc-btn is-ghost", v.no));
+    parts.push(row);
+  }
   const lock = el("span", "pc-lock", "6 numbers locked");
-  card.append(tag, title, body, lock);
+  card.append(...parts, lock);
   return card;
 }
 

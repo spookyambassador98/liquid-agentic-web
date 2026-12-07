@@ -181,6 +181,7 @@ export class App {
     const c = check.composition;
     if (!check.built) return { ok: false, refused: check.refused, reason: "Every block was refused, so the page did not change. " + (check.reason || "") };
     this.composition = c;
+    this.composeCount = (this.composeCount || 0) + 1;
     const lensPart = { ...c.style };
     delete lensPart.shape;
     if (c.reader) lensPart.reader = c.reader;

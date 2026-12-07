@@ -87,10 +87,40 @@ async function init() {
   // ---- preloader -> hero entrance ----
   const tl = gsap.timeline({ defaults: { ease: "expo.out" } });
   if (!reduce && document.querySelector(".loader")) {
-    tl.to(".loader-word span", { y: 0, filter: "blur(0px)", duration: 1.2, stagger: 0.06 })
-      .to(".loader-bar i", { scaleX: 1, duration: 1, ease: "power2.inOut" }, 0.1)
-      .to(".loader-word span", { y: "-110%", filter: "blur(10px)", duration: 0.8, stagger: 0.04, ease: "expo.in" }, "+=.15")
-      .to(".loader", { clipPath: "inset(0 0 100% 0)", duration: 1, ease: "expo.inOut" }, "-=.35")
+    // One page rebuilds itself for four readers (Flip moves the same six blocks between
+    // layouts), then flies at you and opens the site.
+    const frame = document.querySelector(".ld-frame");
+    const blocks = frame.querySelectorAll(".ld-b");
+    const cap = document.querySelector(".ld-cap");
+    const pct = document.querySelector(".ld-pct");
+    const looks = [
+      ["is-bento", "Rebuilt for two minutes on a phone."],
+      ["is-wizard", "For someone new in the city."],
+      ["is-story", "For eyes that need it big."],
+    ];
+    const say = (text) => {
+      const old = cap.querySelector("span");
+      const next = document.createElement("span");
+      next.textContent = text;
+      cap.append(next);
+      gsap.fromTo(next, { yPercent: 70, opacity: 0, filter: "blur(8px)" }, { yPercent: 0, opacity: 1, filter: "blur(0px)", duration: 0.5, ease: "expo.out" });
+      if (old) gsap.to(old, { yPercent: -70, opacity: 0, filter: "blur(8px)", duration: 0.35, ease: "power2.in", onComplete: () => old.remove() });
+    };
+    const rebuild = (cls, text) => {
+      const state = Flip.getState(blocks);
+      frame.className = `ld-frame ${cls}`;
+      Flip.from(state, { duration: 0.62, ease: "expo.inOut", stagger: 0.025 });
+      say(text);
+    };
+    const count = { v: 0 };
+    tl.fromTo(".ld-stage", { y: 40, opacity: 0, scale: 0.92 }, { y: 0, opacity: 1, scale: 1, duration: 0.9 }, 0)
+      .from(".ld-foot", { opacity: 0, duration: 0.6 }, 0.1)
+      .to(count, { v: 100, duration: 2.9, ease: "power1.inOut", onUpdate: () => { pct.textContent = String(Math.round(count.v)).padStart(3, "0"); } }, 0.1);
+    looks.forEach(([cls, text], i) => tl.add(() => rebuild(cls, text), 0.75 + i * 0.72));
+    tl.add(() => say("Rebuilt for you."), 0.75 + looks.length * 0.72)
+      .to(frame, { scale: 9, rotate: -6, opacity: 0, filter: "blur(6px)", duration: 1, ease: "expo.in" }, "+=.45")
+      .to(".ld-cap, .ld-foot", { opacity: 0, duration: 0.4 }, "<")
+      .to(".loader", { clipPath: "circle(0% at 50% 50%)", duration: 0.9, ease: "expo.inOut" }, "-=.35")
       .set(".loader", { display: "none" });
   } else {
     document.querySelector(".loader")?.remove();

@@ -177,10 +177,22 @@ class Liquid {
     Liquid.bringConsoleIntoView();
     const started = performance.now();
     try {
-      const result = await Liquid.engine.runTurn(text);
+      const before = App.page.composeCount || 0;
+      let result = await Liquid.engine.runTurn(text);
+      // Small models sometimes answer in words (or with a question) instead of rebuilding.
+      // The page holds them to it once: same conversation, a firmer ask.
+      if ((App.page.composeCount || 0) === before) {
+        Liquid.log("liquid", "answered without rebuilding the page: asking again, firmly");
+        Liquid.console?.note("Liquid", "The model answered without rebuilding the page. Asking it again to rebuild now.", "lc-peer");
+        Liquid.setDock("The model answered in words only. Asking it again to rebuild the whole page…");
+        result = await Liquid.engine.runTurn(`Do not ask me anything. Rebuild the whole page for me now: call architect, then answer. My words were: "${text.slice(0, 300)}". If they do not say who I am, build it for a busy reader on a phone who wants a fresh, modern page.`);
+      }
+      const rebuilt = (App.page.composeCount || 0) > before;
       const secs = ((performance.now() - started) / 1000).toFixed(1);
       Liquid.say(result.text || "");
-      Liquid.setDock(`Done in ${secs}s. Every number on the page is the published one. Try another reader, or press Original.`);
+      Liquid.setDock(rebuilt
+        ? `Rebuilt in ${secs}s. Every number on the page is the published one. Try another reader, or press Original.`
+        : `This model did not rebuild the page (${secs}s). Try a larger model in the engine room, or one of the readers above.`);
     } catch (error) {
       console.error(error);
       Liquid.setPulse("error");
@@ -232,12 +244,12 @@ class Liquid {
         const live = App.page.live;
         // The writer's words first, then the architect rebuilds the page around them.
         if (live) {
-          r = await live.playRewrite({ headline: p.headline, sections: p.sections });
+          if (p.sections) r = await live.playRewrite({ headline: p.headline, sections: p.sections });
           if (p.partner) await Liquid.previewPartner(p.partner);
           if (p.compose) r = await live.playCompose(p.compose);
           else await live.playLens(p.lens);
         } else {
-          r = App.page.rewriteSections({ headline: p.headline, sections: p.sections });
+          if (p.sections) r = App.page.rewriteSections({ headline: p.headline, sections: p.sections });
           if (p.partner) App.page.notePartner(p.partner.label, p.partner.answer);
           if (p.compose) r = App.page.compose(p.compose);
           else App.page.applyLens(p.lens);
