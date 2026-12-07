@@ -193,6 +193,23 @@ class Liquid {
     }
   }
 
+  // A sample of the partner call: Liquid's agent asks Marrow Point Power & Light's agent
+  // one question, and the saved answer becomes the facts a partner note may quote.
+  static async previewPartner(partner) {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const c = Liquid.console;
+    const doc = App.page.live?.doc;
+    doc?.penSay("liquid", `asking ${partner.label}…`);
+    c?.note("liquid → partner site", `${partner.label}: “${partner.question}”`, "lc-peer");
+    Liquid.graph?.send("liquid", "peers", "lime", 8);
+    await wait(1400);
+    Liquid.graph?.send("peers", "liquid", "lime", 8);
+    c?.note(`${partner.label}'s agent`, `answered: “${partner.answer}”`, "lc-peer is-answer");
+    App.page.notePartner(partner.label, partner.answer);
+    doc?.penSay("liquid", "partner answered · passing it to architect");
+    await wait(1200);
+  }
+
   // Without a model, three readers show a saved sample result through the same page
   // operations the agents use (so the fact lock still checks it). No model is called,
   // and the page says so.
@@ -213,12 +230,17 @@ class Liquid {
       try {
         App.page.reset();
         const live = App.page.live;
+        // The writer's words first, then the architect rebuilds the page around them.
         if (live) {
-          await live.playLens(p.lens);
           r = await live.playRewrite({ headline: p.headline, sections: p.sections });
+          if (p.partner) await Liquid.previewPartner(p.partner);
+          if (p.compose) r = await live.playCompose(p.compose);
+          else await live.playLens(p.lens);
         } else {
-          App.page.applyLens(p.lens);
           r = App.page.rewriteSections({ headline: p.headline, sections: p.sections });
+          if (p.partner) App.page.notePartner(p.partner.label, p.partner.answer);
+          if (p.compose) r = App.page.compose(p.compose);
+          else App.page.applyLens(p.lens);
         }
       } finally {
         Liquid.busy = false;

@@ -64,11 +64,15 @@ export function parsePartialJson(raw) {
   return null;
 }
 
+// Partner tool names (from the network URL) and the label the page shows for them.
+const PARTNER_LABELS = { liquid_agentic_web_power_marrow_power: "Marrow Point Power & Light" };
+
 export class LiveEdits {
   constructor(docView, app = App.page) {
     this.doc = docView;
     this.app = app;
     this.streams = new Map(); // "span:index" -> raw argument text
+    this.remoteTools = new Map(); // tool span id -> partner tool name
     this.streamed = new Map(); // section id -> characters already shown from a stream
     this.follow = true;
     this.reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -85,7 +89,15 @@ export class LiveEdits {
     trace.addEventListener("event", (e) => {
       const ev = e.detail;
       if (ev.kind === "run" && ev.phase === "start") { this.follow = true; this.streamed.clear(); }
-      if (ev.kind === "run" && ev.phase === "end") { this.doc.endDrafts([]); this.doc.endDraftTitle(); this.doc.penHide(); }
+      if (ev.kind === "run" && ev.phase === "end") { this.doc.endDrafts([]); this.doc.endDraftTitle(); this.doc.penHide(); if (!this.composing) this.doc.composeView.clearPlan(); this.planned = false; }
+      // A partner site's answer: its numbers are the only ones a partner note may add.
+      if (ev.kind === "tool" && ev.phase === "start" && ev.toolKind === "remote network") this.remoteTools.set(ev.id, ev.tool);
+      if (ev.kind === "tool" && ev.phase === "end" && this.remoteTools.has(ev.id)) {
+        const label = this.remoteTools.get(ev.id);
+        this.remoteTools.delete(ev.id);
+        const m = String(ev.resultPreview || "").match(/"text":"((?:[^"\\]|\\.)*)/);
+        this.app.notePartner(PARTNER_LABELS[label] || label, m ? m[1] : ev.resultPreview);
+      }
       if (ev.kind !== "model_call") return;
       if (ev.phase === "update" && ev.chunkKind === "toolArgs" && ev.toolArgsChunk) this.onArgs(ev);
       if (ev.phase === "end") {
@@ -96,6 +108,7 @@ export class LiveEdits {
 
   onArgs(ev) {
     const t = ev.toolArgsChunk;
+    if (/compose_page$/.test(t.name || "")) return this.onComposeArgs(ev);
     if (!/rewrite_sections$/.test(t.name || "")) return;
     const key = `${ev.id}:${t.index}`;
     this.streams.set(key, (this.streams.get(key) || "") + (t.chunk || ""));
@@ -116,6 +129,23 @@ export class LiveEdits {
         this.doc.penTo(last.id, "plain_writer", `writing · ${last.text?.length || 0} chars`);
         this.followTo(last.id);
       }
+    });
+  }
+
+  // The architect's compose_page call, streaming: its blocks appear as a blueprint.
+  onComposeArgs(ev) {
+    const t = ev.toolArgsChunk;
+    const key = `${ev.id}:${t.index}`;
+    this.streams.set(key, (this.streams.get(key) || "") + (t.chunk || ""));
+    if (this.cframe) return;
+    this.cframe = requestAnimationFrame(() => {
+      this.cframe = null;
+      const args = parsePartialJson(this.streams.get(key));
+      const blocks = Array.isArray(args?.blocks) ? args.blocks.filter((b) => b && b.type) : [];
+      if (!blocks.length) return;
+      this.planned = true;
+      this.followTo("head");
+      this.doc.composeView.blueprint(blocks, args.layout);
     });
   }
 
@@ -156,6 +186,54 @@ export class LiveEdits {
     return this.serial(() => this._playRewrite(args));
   }
 
+  playCompose(args) {
+    return this.serial(() => this._playCompose(args));
+  }
+
+  // The rebuild: the blueprint (drawn here when it did not stream in), the fact lock's
+  // verdict on each block, then the old page lifts away and the blocks assemble.
+  async _playCompose(args) {
+    const view = this.doc.composeView;
+    if (this.reduce) return this.app.compose(args);
+    this.busy = true;
+    this.composing = true;
+    try {
+      this.followTo("head");
+      const blocks = Array.isArray(args?.blocks) ? args.blocks.filter((b) => b && b.type) : [];
+      if (!this.planned) {
+        this.onStep?.("architect", `plan: a ${args?.layout || "story"} page of ${blocks.length} blocks`);
+        for (let i = 0; i < blocks.length; i++) {
+          view.blueprint(blocks.slice(0, i + 1), args?.layout);
+          await wait(240);
+        }
+        await wait(300);
+      }
+      this.doc.penSay("fact lock", "checking every number in every block");
+      await wait(500);
+      const result = this.app.compose(args);
+      for (const r of result.refused || []) {
+        const wire = view.plan.children[r.index];
+        if (wire) wire.classList.add("is-refused");
+        this.doc.penSay("fact lock", `refused ${r.type || "block"}${r.invented ? `: ${r.invented.join(", ")} is not on the page` : ""}`);
+        this.onStep?.("fact lock", `refused block ${r.index + 1} (${r.type}): ${r.reason}`);
+        await wait(900);
+      }
+      if (this.app.composition && result.built) {
+        await view.render(this.app.composition, {
+          animate: true,
+          onBlock: (b) => { if (!b.auto) this.onStep?.("architect", `built ${b.type}${b.title ? `: “${b.title.slice(0, 40)}”` : ""}`); },
+        });
+      } else view.clearPlan();
+      await wait(400);
+      return result;
+    } finally {
+      this.busy = false;
+      this.composing = false;
+      this.planned = false;
+      setTimeout(() => this.doc.penHide(), 900);
+    }
+  }
+
   async _playLens(args) {
     const check = this.app.checkLens(args || {});
     if (!check.ok || this.reduce) return this.app.applyLens(args || {});
@@ -166,8 +244,8 @@ export class LiveEdits {
         const v = args[key];
         if (v === undefined || (Array.isArray(v) && !v.length)) continue;
         const target = key === "order" ? v[0] : key === "highlight" || key === "collapse" ? v[0] : "head";
-        this.doc.penTo(target, "typesetter", label(v));
-        this.onStep?.("typesetter", label(v));
+        this.doc.penTo(target, "architect", label(v));
+        this.onStep?.("architect", label(v));
         await wait(260);
         this.app.applyLens({ [key]: v });
         await wait(key === "order" ? 1100 : 520);

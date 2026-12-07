@@ -4,6 +4,7 @@
 // numbers survived the rewrite.
 import { PAGE, lockedFacts } from "./content.js";
 import { DEFAULT_LENS } from "./app.js";
+import { ComposeView } from "./compose-view.js";
 
 const FACT_RE = /([$€£]?\d[\d,.:\-  ]*\d%?|[$€£]?\d%?|[٠-٩۰-۹]+)/g;
 
@@ -15,7 +16,7 @@ function el(tag, cls, text) {
 }
 
 // Text with locked numbers wrapped in <span class="fact">.
-function factText(parent, text) {
+export function factText(parent, text) {
   let last = 0;
   for (const match of text.matchAll(FACT_RE)) {
     if (match.index > last) parent.append(document.createTextNode(text.slice(last, match.index)));
@@ -27,7 +28,7 @@ function factText(parent, text) {
 }
 
 // Plain text with optional "- " bullets and "1. " steps, built without innerHTML.
-function bodyNodes(text) {
+export function bodyNodes(text) {
   const frag = document.createDocumentFragment();
   let list = null;
   for (const raw of String(text).split(/\n+/)) {
@@ -83,6 +84,7 @@ export class DocView {
     this.drafting = new Set(); // sections an agent is writing into right now
     this.typed = new Set(); // sections whose new text the visitor already watched being typed
     this.build();
+    this.composeView = new ComposeView(this, app);
     app.on((kind, detail) => this.update(kind, detail));
   }
 
@@ -150,7 +152,15 @@ export class DocView {
   }
 
   update(kind, detail) {
-    if (kind === "refused") return;
+    if (kind === "refused" || kind === "refused-blocks") return;
+    if (kind === "compose") {
+      if (this.before) { this.before = false; this.root.classList.remove("is-before"); }
+      this.paint(false, []);
+      if (!this.app.live?.composing) this.composeView.render(detail, { animate: true });
+      return;
+    }
+    if (kind === "reset") this.composeView.clear();
+    if (kind === "rewrite" && this.app.composition) this.composeView.refreshSections(detail);
     // A change from the agents always brings the visitor back to the new version.
     if (this.before && kind !== "reset") {
       this.before = false;
@@ -272,7 +282,7 @@ export class DocView {
 
   // Move the pen to a section (or "head") and say who is doing what.
   penTo(target, who, what) {
-    const node = target === "head" ? this.titleNode : this.nodes.get(target)?.node;
+    const node = target instanceof Element ? target : target === "head" ? this.titleNode : this.nodes.get(target)?.node;
     if (!node) return;
     this.penWho.textContent = who;
     this.penWhat.textContent = what;

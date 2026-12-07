@@ -62,7 +62,67 @@
     "title": "After you get an answer",
     "text": "Yes? The money reaches your heating company in 10 working days.\nNo? You can ask again within 30 days. Bring someone to help if you like."
    }
-  ]
+  ],
+  "compose": {
+   "reader": "78, eyesight fading",
+   "headline": "Help paying for heat this winter",
+   "layout": "story",
+   "style": {
+    "type_scale": "xlarge",
+    "density": "airy",
+    "contrast": "high",
+    "font": "sans",
+    "motion": "full",
+    "lang": "en",
+    "shape": "round"
+   },
+   "blocks": [
+    {
+     "type": "answer",
+     "title": "You can get",
+     "big": "$640",
+     "text": "if someone in your home is 65 or older, has a disability, or is a child under 6. Most homes get $420."
+    },
+    {
+     "type": "contact",
+     "title": "Call. Someone will help you apply.",
+     "phone": "555-0142",
+     "hours": "Monday to Friday, 8:30 to 17:00",
+     "place": "Or visit City Hall, Room 114, 22 Harbor Street."
+    },
+    {
+     "type": "checker",
+     "title": "Can I get it?",
+     "questions": [
+      "Have you lived in Marrow Point for 6 months or more?",
+      "Do you pay for your heat, or is it part of your rent?",
+      "Is your home's income each month under the limit? For 1 person it is $2,430."
+     ],
+     "yes_title": "You can probably get help.",
+     "yes_text": "Call 555-0142 to apply. The city makes the decision.",
+     "no_text": "Call 555-0142 anyway. They will check it with you.",
+     "bonus_question": "Is someone in your home 65 or older, disabled, or under 6?",
+     "bonus_text": "Then ask for the $640 payment instead of $420."
+    },
+    {
+     "type": "countdown",
+     "title": "Apply before",
+     "date": "2027-03-31",
+     "time": "17:00",
+     "text": "Applications close on 31 March 2027 at 17:00."
+    },
+    {
+     "type": "sections",
+     "title": "The details, in plain words",
+     "ids": [
+      "amounts",
+      "documents",
+      "apply"
+     ],
+     "look": "plain"
+    }
+   ]
+  }
  },
  "ukrainian": {
   "say": "Я переклала сторінку українською, спростила текст і поставила на початок, хто може отримати допомогу і як подати заяву. Перший крок: зателефонуйте 555-0142, там є безкоштовна допомога вашою мовою.",
@@ -126,7 +186,101 @@
     "title": "Після рішення",
     "text": "Якщо так: гроші надійдуть компанії з опалення за 10 робочих днів.\nЯкщо ні: у листі буде причина. Оскаржити можна протягом 30 днів. Можна прийти з другом, родичем або помічником."
    }
-  ]
+  ],
+  "compose": {
+   "reader": "щойно з України",
+   "headline": "Допомога з оплатою опалення взимку",
+   "layout": "wizard",
+   "style": {
+    "type_scale": "large",
+    "density": "airy",
+    "palette": "tide",
+    "font": "sans",
+    "lang": "uk",
+    "shape": "round"
+   },
+   "blocks": [
+    {
+     "type": "callout",
+     "tone": "calm",
+     "title": "Ваш статус не має значення",
+     "text": "Імміграційний статус не впливає на право на допомогу. Ніхто про нього не питає."
+    },
+    {
+     "type": "checker",
+     "title": "Чи можу я отримати допомогу?",
+     "questions": [
+      "Ви живете в Марроу-Пойнт 6 місяців або довше?",
+      "Ви платите за опалення, або воно входить в оренду?",
+      "Дохід вашої родини на місяць менший за ліміт? Для 1 особи це $2,430."
+     ],
+     "yes_title": "Ймовірно, так.",
+     "yes_text": "Подайте заяву онлайн або подзвоніть 555-0142. Рішення ухвалює місто.",
+     "no_text": "Все одно подзвоніть 555-0142: вам допоможуть перевірити.",
+     "bonus_question": "У вашій родині є людина віком 65+, з інвалідністю або дитина до 6 років?",
+     "bonus_text": "Тоді ви можете отримати $640 замість $420."
+    },
+    {
+     "type": "lookup",
+     "title": "Ліміт доходу на місяць",
+     "label": "Скільки людей у вашому домі?",
+     "options": [
+      {
+       "label": "1",
+       "value": "$2,430"
+      },
+      {
+       "label": "2",
+       "value": "$3,178"
+      },
+      {
+       "label": "3",
+       "value": "$3,926"
+      },
+      {
+       "label": "4",
+       "value": "$4,674"
+      }
+     ]
+    },
+    {
+     "type": "steps",
+     "title": "Що робити, крок за кроком",
+     "items": [
+      {
+       "title": "Посвідчення з фото",
+       "text": "Будь-якої країни, навіть прострочене."
+      },
+      {
+       "title": "Доказ адреси",
+       "text": "Договір оренди, рахунок за комунальні послуги або лист із притулку."
+      },
+      {
+       "title": "Подайте заяву",
+       "text": "Онлайн, телефоном 555-0142 або в мерії, кімната 114."
+      },
+      {
+       "title": "Чекайте на рішення",
+       "text": "Зазвичай протягом 15 робочих днів після всіх документів."
+      }
+     ]
+    },
+    {
+     "type": "countdown",
+     "title": "Останній день подачі",
+     "date": "2027-03-31",
+     "time": "17:00",
+     "text": "Прийом заяв закривається 31 березня 2027 о 17:00."
+    },
+    {
+     "type": "contact",
+     "title": "Потрібна допомога? Подзвоніть",
+     "phone": "555-0142",
+     "hours": "Понеділок – п'ятниця, 8:30–17:00",
+     "place": "Мерія, кімната 114, Harbor Street, 22"
+    }
+   ]
+  }
  },
  "rush": {
   "say": "Here is the two-minute version: call 555-0142, have your ID and last heating bill ready, apply before 31 March 2027.",
@@ -194,6 +348,184 @@
     "title": "After",
     "text": "Paid within 10 working days. Refused? Appeal within 30 days."
    }
-  ]
+  ],
+  "compose": {
+   "reader": "2 minutes, on a phone",
+   "headline": "Heat money: what to do now",
+   "layout": "bento",
+   "style": {
+    "type_scale": "regular",
+    "density": "regular",
+    "palette": "ember",
+    "font": "sans",
+    "lang": "en",
+    "shape": "square"
+   },
+   "blocks": [
+    {
+     "type": "answer",
+     "size": "m",
+     "title": "You get",
+     "big": "$420",
+     "text": "Or $640 if someone at home is 65+, disabled or under 6."
+    },
+    {
+     "type": "contact",
+     "size": "m",
+     "title": "Fastest way",
+     "phone": "555-0142",
+     "hours": "Mon–Fri 8:30–17:00"
+    },
+    {
+     "type": "steps",
+     "size": "l",
+     "title": "Do this",
+     "items": [
+      {
+       "title": "Grab a photo ID and proof of address",
+       "text": "Any country's ID works, even expired."
+      },
+      {
+       "title": "Apply online or call",
+       "text": "555-0142, Mon–Fri."
+      },
+      {
+       "title": "Wait for the letter",
+       "text": "Most decisions within 15 working days."
+      }
+     ]
+    },
+    {
+     "type": "countdown",
+     "size": "m",
+     "title": "Deadline",
+     "date": "2027-03-31",
+     "time": "17:00",
+     "text": "31 March 2027, 17:00."
+    },
+    {
+     "type": "callout",
+     "size": "m",
+     "tone": "urgent",
+     "title": "Heat being cut off?",
+     "text": "Shut-off letter in the last 14 days? Ask for up to $1,200 more. Decided within 48 hours."
+    }
+   ]
+  }
+ },
+ "shutoff": {
+  "say": "أعدت بناء الصفحة لحالتك العاجلة، وسألت شركة الكهرباء: لا قطع للتدفئة أثناء دراسة طلبك. خطوتك التالية: اتصل بالرقم 555-0142 واطلب منحة الطوارئ.",
+  "headline": "إشعار بقطع التدفئة؟ هذا ما تفعله أولًا",
+  "partner": {
+   "label": "Marrow Point Power & Light",
+   "question": "Does a pending Winter Heat Relief application stop a heating shut-off?",
+   "answer": "Yes. From 1 December 2026 to 31 March 2027 we do not disconnect heating for a household with a pending Winter Heat Relief application, and we hold the account for up to 45 days. Customer line 555-0199, 24 hours."
+  },
+  "sections": [
+   {
+    "id": "overview",
+    "title": "ما هو البرنامج",
+    "text": "يساعد برنامج الإغاثة من التدفئة الشتوية بدفعة واحدة لتكاليف تدفئة منزلك في ماروبوينت لموسم 2026–27، من 1 ديسمبر 2026 إلى 31 مارس 2027.\nتُدفع مباشرة إلى شركة التدفئة، ولا تُعد دخلًا خاضعًا للضريبة.\nإذا حصلت على دفعة في موسم 2025–26، عليك أن تقدّم طلبًا جديدًا."
+   },
+   {
+    "id": "eligibility",
+    "title": "هل يحق لي؟",
+    "text": "- عاش أحد أفراد الأسرة في ماروبوينت 6 أشهر أو أكثر.\n- تدفع أنت تكاليف التدفئة، أو هي ضمن الإيجار.\n- دخل الأسرة الشهري الإجمالي لا يزيد عن الحد:\n- شخص 1: $2,430\n- 2 شخصان: $3,178\n- 3 أشخاص: $3,926\n- 4 أشخاص: $4,674\n- لكل شخص إضافي: أضف $748\nوضع الهجرة لا يؤثر، ولا يُسجَّل."
+   },
+   {
+    "id": "amounts",
+    "title": "كم تحصل",
+    "text": "الدفعة العادية $420.\nتحصل على $640 إذا كان في الأسرة شخص عمره 65 أو أكثر، أو شخص ذو إعاقة، أو طفل دون 6 سنوات.\nإذا وصلك إشعار مكتوب بقطع التدفئة خلال آخر 14 يومًا، يمكنك أيضًا طلب منحة طوارئ حتى $1,200، وتُضاف إلى أي من الدفعتين."
+   },
+   {
+    "id": "documents",
+    "title": "ماذا تُحضر",
+    "text": "- هوية بصورة من أي بلد، حتى لو كانت منتهية.\n- إثبات عنوان في ماروبوينت: عقد إيجار أو فاتورة أو رسالة من مأوى.\n- إثبات دخل الأسرة في آخر 30 يومًا، أو إقرار موقّع إذا لم يكن لديك دخل.\n- آخر فاتورة تدفئة، أو صفحة العقد التي تقول إن التدفئة مشمولة.\nتُقبل النسخ وصور الهاتف."
+   },
+   {
+    "id": "apply",
+    "title": "كيف تقدّم",
+    "text": "1. عبر بوابة المدينة على الإنترنت، في أي وقت.\n2. أو بالهاتف 555-0142، من الاثنين إلى الجمعة، من 8:30 إلى 17:00.\n3. أو في مبنى البلدية، الغرفة 114، 22 شارع هاربور، في الساعات نفسها.\nطلب واحد فقط لكل أسرة في الموسم. مساعدة مجانية بـ 14 لغة. لضعاف السمع: خدمة الترحيل 711."
+   },
+   {
+    "id": "deadline",
+    "title": "المواعيد",
+    "text": "آخر موعد: 31 مارس 2027، الساعة 17:00.\nمعظم الطلبات يُبتّ فيها خلال 15 يوم عمل بعد استلام كل الوثائق.\nطلبات منحة الطوارئ يُبتّ فيها خلال 48 ساعة.\nيصلك القرار برسالة، وبرسالة نصية إذا أعطيت رقمك."
+   },
+   {
+    "id": "after",
+    "title": "بعد القرار",
+    "text": "إذا قُبل طلبك، تُرسل الدفعة إلى شركة التدفئة خلال 10 أيام عمل، وتظهر في فاتورتك التالية.\nإذا رُفض، تشرح الرسالة السبب. يمكنك الاعتراض خلال 30 يومًا من تاريخ الرسالة، بالهاتف أو كتابيًا أو حضوريًا، ويمكنك إحضار صديق أو قريب أو مُناصِر."
+   }
+  ],
+  "compose": {
+   "reader": "إشعار قطع، بالعربية",
+   "headline": "إشعار بقطع التدفئة؟ هذا ما تفعله أولًا",
+   "layout": "story",
+   "style": {
+    "type_scale": "large",
+    "density": "regular",
+    "palette": "ember",
+    "font": "sans",
+    "lang": "ar",
+    "shape": "round"
+   },
+   "blocks": [
+    {
+     "type": "callout",
+     "tone": "urgent",
+     "title": "اطلب منحة الطوارئ اليوم",
+     "text": "وصلك الإشعار خلال آخر 14 يومًا؟ يمكنك طلب حتى $1,200 إضافية. يُبتّ في الطلب خلال 48 ساعة."
+    },
+    {
+     "type": "partner_note",
+     "partner": "Marrow Point Power & Light",
+     "title": "شركة الكهرباء أكّدت: لا قطع أثناء دراسة طلبك",
+     "text": "من 1 ديسمبر 2026 إلى 31 مارس 2027 لا تُقطع التدفئة عن أسرة لديها طلب قيد الدراسة، ويُجمَّد الحساب حتى 45 يومًا. خطّ الشركة: 555-0199، على مدار 24 ساعة."
+    },
+    {
+     "type": "contact",
+     "title": "اتصل بالبلدية الآن",
+     "phone": "555-0142",
+     "hours": "الاثنين – الجمعة، 8:30–17:00",
+     "place": "مبنى البلدية، الغرفة 114، 22 شارع هاربور"
+    },
+    {
+     "type": "steps",
+     "title": "ماذا تفعل الآن",
+     "items": [
+      {
+       "title": "اتصل بالبلدية واطلب منحة الطوارئ",
+       "text": "قل إن لديك إشعارًا بقطع التدفئة."
+      },
+      {
+       "title": "أخبر شركة الكهرباء بتاريخ طلبك",
+       "text": "حتى يتوقف القطع أثناء دراسة طلبك."
+      },
+      {
+       "title": "جهّز الإشعار وهويتك",
+       "text": "أي هوية بصورة، حتى لو كانت منتهية."
+      }
+     ]
+    },
+    {
+     "type": "countdown",
+     "title": "آخر موعد للتقديم",
+     "date": "2027-03-31",
+     "time": "17:00",
+     "text": "31 مارس 2027، الساعة 17:00."
+    },
+    {
+     "type": "sections",
+     "title": "التفاصيل",
+     "ids": [
+      "amounts",
+      "eligibility",
+      "documents"
+     ],
+     "look": "accordion"
+    }
+   ]
+  }
  }
 }

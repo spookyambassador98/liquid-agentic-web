@@ -7,6 +7,7 @@
 // (reset_page restores the original), so none needs a confirmation dialog. Nothing on
 // this page can be submitted, paid or sent anywhere.
 import { App, LENS_OPTIONS } from "./js/app.js";
+import { BLOCK_TYPES, LAYOUTS, SHAPES, TONES, LOOKS, SIZES, MAX_BLOCKS } from "./js/composition.js";
 
 const SECTION_IDS = App.sectionIds();
 
@@ -15,6 +16,7 @@ class SiteActions {
     actions.register(SiteActions.readPage());
     actions.register(SiteActions.applyLens());
     actions.register(SiteActions.rewriteSections());
+    actions.register(SiteActions.composePage());
     actions.register(SiteActions.resetPage());
   }
 
@@ -81,6 +83,68 @@ class SiteActions {
     };
   }
 
+  // The architect's tool: a whole new page from the block kit. One flat block schema keeps
+  // it short for small models; composition.js checks each type's fields and its facts.
+  static composePage() {
+    const style = {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        lang: { type: "string", maxLength: 12, description: "Language code of the reader, e.g. en, uk, ar." },
+        shape: { type: "string", enum: SHAPES, description: "round is soft and friendly; square is crisp and formal." },
+      },
+    };
+    for (const [key, values] of Object.entries(LENS_OPTIONS)) style.properties[key] = { type: "string", enum: values, description: LENS_HELP[key] };
+    const s = (d, max = 400) => ({ type: "string", maxLength: max, description: d });
+    const block = {
+      type: "object",
+      required: ["type"],
+      properties: {
+        type: { type: "string", enum: BLOCK_TYPES, description: BLOCK_HELP },
+        size: { type: "string", enum: SIZES, description: "Width in the bento layout: s third, m half, l full." },
+        title: s("Heading of the block, in the reader's language.", 120),
+        text: s("answer, countdown, contact, callout, partner_note: a short text."),
+        big: s("answer: the one figure to show huge, e.g. \"$640\".", 24),
+        questions: { type: "array", maxItems: 4, items: { type: "string", maxLength: 160 }, description: "checker: yes/no questions; yes to all means eligible." },
+        yes_title: s("checker: headline when every answer is yes.", 120),
+        yes_text: s("checker: what to do when eligible."),
+        no_text: s("checker: what to do otherwise, e.g. call to check."),
+        bonus_question: s("checker: an extra yes/no question for a higher amount.", 160),
+        bonus_text: s("checker: the result when the bonus answer is yes.", 300),
+        label: s("lookup: what the reader picks, e.g. \"People in your home\".", 120),
+        options: { type: "array", maxItems: 8, items: { type: "object", additionalProperties: false, required: ["label", "value"], properties: { label: s("Choice.", 40), value: s("The answer shown big for it.", 40) } }, description: "lookup: 2 to 8 choices." },
+        items: { type: "array", maxItems: 7, items: { type: "object", additionalProperties: false, required: ["title"], properties: { title: s("Step.", 100), text: s("Detail.", 300) } }, description: "steps: 2 to 7 steps, in order. Do not number them." },
+        date: s("countdown: a deadline the page states, YYYY-MM-DD.", 10),
+        time: s("countdown: HH:MM, if the page gives one.", 5),
+        phone: s("contact: the page's phone number.", 30),
+        hours: s("contact: opening hours.", 120),
+        place: s("contact: the office address.", 160),
+        tone: { type: "string", enum: TONES, description: "callout: urgent for emergencies." },
+        partner: s("partner_note: the partner site's name, as you called it.", 60),
+        ids: { type: "array", maxItems: SECTION_IDS.length, items: { type: "string", enum: SECTION_IDS }, description: "sections: page sections to show here, in the writer's words." },
+        look: { type: "string", enum: LOOKS, description: "sections: cards, accordion (folded) or plain." },
+      },
+    };
+    return {
+      name: "compose_page",
+      description: "Rebuild the whole page for this reader from a kit of working blocks, with its own layout and style. The fact lock refuses any block with a number the published page does not state; sections no block shows are kept at the end. Undo with reset_page.",
+      effect: "write",
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        required: ["layout", "blocks"],
+        properties: {
+          reader: s("Short label of who the page is built for, in their language, e.g. \"78, low vision\".", 60),
+          headline: s("New page title in the reader's language.", 120),
+          layout: { type: "string", enum: LAYOUTS, description: "story: one calm column. bento: a grid of cards to scan. wizard: one block at a time, for stress, phones or low confidence." },
+          style,
+          blocks: { type: "array", minItems: 2, maxItems: MAX_BLOCKS, items: block, description: "Most useful first. Each block uses only the fields of its type." },
+        },
+      },
+      execute: (args) => (App.page.live ? App.page.live.playCompose(args) : App.page.compose(args)),
+    };
+  }
+
   static resetPage() {
     return {
       name: "reset_page",
@@ -91,6 +155,8 @@ class SiteActions {
     };
   }
 }
+
+const BLOCK_HELP = "answer: one huge figure and what it means. checker: yes/no questions that end in eligible or not. lookup: pick an option, see its value (e.g. income limit per household size). steps: a path to tick off. countdown: days left to a deadline, with add-to-calendar. contact: a big call button with hours and place. callout: a warning or reassurance. partner_note: what a partner site's agent answered you in this run. sections: the page's own sections, in the writer's words.";
 
 const LENS_HELP = {
   type_scale: "Text size. large or xlarge for low vision or older readers.",

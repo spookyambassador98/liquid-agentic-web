@@ -1,6 +1,6 @@
 // The prism: a pinned 3D scroll scene. One section of the city's page fans out into the
 // five prints Liquid makes for five readers, the prints merge back into one, and that
-// one splits into the four layers the agents own (paper and layout from typesetter,
+// one splits into the four layers the agents own (paper and layout from architect,
 // words from plain_writer, numbers held by the fact lock), then closes again.
 // Built from real DOM text in CSS 3D, so every print stays crisp and readable.
 import { MORPHS } from "./morph-data.js";
@@ -10,8 +10,8 @@ const H = 680;
 const SHRINK = 0.74;
 const HERO = 3; // the print that splits into layers (lime: reads well on the dark page) // the illustration sizes in MORPHS were drawn for a larger card
 const LAYERS = [
-  ["paper", "Paper", "palette · contrast", "typesetter"],
-  ["layout", "Layout", "order · size · spacing", "typesetter"],
+  ["paper", "Paper", "palette · contrast", "architect"],
+  ["layout", "Layout", "order · size · spacing", "architect"],
   ["words", "Words", "language · reading level", "plain_writer"],
   ["facts", "Numbers", "locked · never rewritten", "fact lock"],
 ];

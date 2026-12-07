@@ -5,7 +5,7 @@
 const NODES = {
   you: { label: "you", x: 0.5, y: 0.08, r: 9 },
   liquid: { label: "liquid", x: 0.5, y: 0.36, r: 18 },
-  typesetter: { label: "typesetter", x: 0.18, y: 0.62, r: 13 },
+  architect: { label: "architect", x: 0.18, y: 0.62, r: 13 },
   plain_writer: { label: "plain_writer", x: 0.82, y: 0.62, r: 13 },
   page: { label: "page · fact lock", x: 0.5, y: 0.9, r: 12 },
   model: { label: "your model", x: 0.08, y: 0.22, r: 10 },
@@ -13,9 +13,9 @@ const NODES = {
 };
 
 const EDGES = [
-  ["you", "liquid"], ["liquid", "typesetter"], ["liquid", "plain_writer"],
-  ["typesetter", "page"], ["plain_writer", "page"], ["liquid", "page"],
-  ["liquid", "model"], ["typesetter", "model"], ["plain_writer", "model"], ["liquid", "peers"],
+  ["you", "liquid"], ["liquid", "architect"], ["liquid", "plain_writer"],
+  ["architect", "page"], ["plain_writer", "page"], ["liquid", "page"],
+  ["liquid", "model"], ["architect", "model"], ["plain_writer", "model"], ["liquid", "peers"],
 ];
 
 const COLORS = { lime: "212,255,58", violet: "155,123,255", ember: "255,107,61", white: "242,239,232" };

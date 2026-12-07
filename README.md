@@ -71,3 +71,31 @@ Any static host. Serve `agent-manifest.json`, `liquid.network.json`, `links.json
 Runtime change: `runtime/llm.js` also emits trace updates for streamed reasoning and tool-call arguments (tagged `chunkKind`), so the live console can show a long rewrite being written, waits out rate limits (HTTP 429) for as long as the provider asks, retries an overloaded provider (5xx) twice, and if the model is still overloaded switches once to a lighter model from the same provider's own /models list (remembered for the tab). `runtime/runner.js` also honours an optional per-agent `website_tools` list in the network, so each agent's model calls carry only the site-action schemas it uses (about a third fewer tokens per run, which matters on free tiers). Nothing else in `runtime/` is changed.
 
 Runtime: nsDeploy browser runtime as patched by the agentify-website skill, Apache-2.0 (`runtime/LICENSE.txt`). Motion: GSAP and Lenis (MIT/standard licenses, in `vendor/`). Fonts: Fraunces, Inter Tight, JetBrains Mono (SIL OFL). Everything else in this repository: Apache-2.0.
+
+## The architect: the whole page, rebuilt per reader
+
+The architect agent does not tweak the published page: it builds a new one for the reader,
+with one call to `website_compose_page`. It picks a layout (`story`, `bento` or `wizard`), a
+style, and up to 8 working blocks from a kit: a big answer, an eligibility checker, a
+lookup (income limit by household size), steps to tick off, a deadline countdown with
+add-to-calendar, a call card, a callout, a partner note, and the page's own sections in the
+writer's words. As the call streams, the page shows the architect's blueprint; then the old
+page lifts away and the blocks assemble ([`js/compose-view.js`](js/compose-view.js)).
+
+The fact lock covers every block ([`js/composition.js`](js/composition.js)): a block with a
+number the published page does not state is refused and sent back, a countdown must use a
+date the page states, and any section no block shows is kept under "Everything else", so
+nothing published is ever lost.
+
+## Linked site: Marrow Point Power & Light
+
+[`power/`](power/) is a second, separate agentic website: the town's (fictional) energy
+company, with its own page, manifest and network (`marrow_power`). When a reader mentions a
+shut-off, Liquid's front agent asks it once whether a pending application stops a shut-off,
+then the architect adds a partner note with its answer. The partner's network runs in the
+visitor's browser on the visitor's key. The request never holds names, phone numbers or
+account numbers. Partner URL:
+`https://spookyambassador98.github.io/liquid-agentic-web/power/marrow_power`. It is on the
+same host as Liquid, so the runtime shows no consent card; a partner on another host would
+get one. A partner note may only quote numbers that the partner's agent answered in that
+run.

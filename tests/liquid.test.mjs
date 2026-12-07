@@ -79,7 +79,7 @@ test("site actions register with the runtime's registry and schema rules", () =>
   const scope = { base: "https://liquid.example", network: "liquid" };
   registerActions({ register: (def) => registry.register(scope, def) });
   const names = registry.catalog(scope).map((a) => a.name).sort();
-  assert.deepEqual(names, ["apply_lens", "read_page", "reset_page", "rewrite_sections"]);
+  assert.deepEqual(names, ["apply_lens", "compose_page", "read_page", "reset_page", "rewrite_sections"]);
   const manifest = JSON.parse(readFileSync(new URL("../agent-manifest.json", import.meta.url)));
   assert.deepEqual([...manifest.actions.agentTools].sort(), names);
   for (const a of registry.catalog(scope)) assert.notEqual(a.effect, "irreversible");
@@ -89,7 +89,7 @@ test("published network matches the manifest", () => {
   const net = JSON.parse(readFileSync(new URL("../liquid.network.json", import.meta.url)));
   const manifest = JSON.parse(readFileSync(new URL("../agent-manifest.json", import.meta.url)));
   assert.equal(manifest.networks[0].front_man, net.tools[0].name);
-  assert.deepEqual(net.tools.map((t) => t.name), ["liquid", "typesetter", "plain_writer"]);
+  assert.deepEqual(net.tools.map((t) => t.name), ["liquid", "architect", "plain_writer"]);
   assert.deepEqual(net.metadata.sample_queries, manifest.networks[0].sample_queries);
 });
 

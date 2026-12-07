@@ -6,7 +6,7 @@ import { App } from "./app.js";
 const STAGES = [
   ["read", "Read"],
   ["plan", "Plan"],
-  ["layout", "Layout"],
+  ["layout", "Rebuild"],
   ["words", "Words"],
   ["lock", "Fact lock"],
   ["done", "Done"],
@@ -14,8 +14,9 @@ const STAGES = [
 
 const AGENT_ROLE = {
   liquid: "front agent · plans and answers",
-  typesetter: "layout · type, contrast, order",
+  architect: "rebuilds the page · blocks, layout, style",
   plain_writer: "words · plain language, translation",
+  marrow_power: "partner site · Marrow Point Power & Light",
 };
 
 function el(tag, cls, text) {
@@ -68,8 +69,13 @@ function toolStartText(name, args) {
       return `Sending ${plural(secs.length, "rewritten section")} (${chars.toLocaleString()} characters) to the fact lock`;
     }
     case "website_reset_page": return "Putting the published page back";
-    case "typesetter":
+    case "website_compose_page": {
+      const bl = (a.blocks || []).map((b) => b?.type).filter(Boolean);
+      return `Rebuilding the whole page as a ${a.layout || "new"} layout: ${bl.join(", ") || "blocks"}`;
+    }
+    case "architect":
     case "plain_writer": return `Briefing ${name}: “${String(a.request || "").slice(0, 220)}”`;
+    case "liquid_agentic_web_power_marrow_power": return `Asking another agentic site, Marrow Point Power & Light: “${String(a.request || "").slice(0, 200)}”`;
     default: return `Calling ${name}`;
   }
 }
@@ -82,13 +88,18 @@ function toolEndText(name, preview, status) {
     return `read · browser says ${(s.languages || []).join(", ") || "?"}, ${s.viewport_width_px}px${s.touch_screen ? ", touch" : ""}${s.prefers_reduced_motion ? ", reduced motion" : ""}`;
   }
   if (name === "website_apply_lens") return /"ok":\s*false/.test(p) ? "refused by the page" : "applied";
+  if (name === "website_compose_page") {
+    const built = p.match(/"built":(\d+)/);
+    if (/"refused":\[\{/.test(p)) return `fact lock refused some blocks${built ? `, built ${built[1]}` : ""}`;
+    return built ? `page rebuilt: ${built[1]} blocks, every number checked` : "checked by the fact lock";
+  }
   if (name === "website_rewrite_sections") {
     const acc = p.match(/"accepted":\[([^\]]*)\]/);
     const n = acc ? (acc[1].match(/"/g) || []).length / 2 : null;
     if (/"refused":\[\{/.test(p)) return `fact lock refused some sections${n !== null ? `, accepted ${n}` : ""}`;
     return n !== null ? `fact lock accepted ${n}` : "checked by the fact lock";
   }
-  if (name === "typesetter" || name === "plain_writer") {
+  if (name === "architect" || name === "plain_writer" || name === "liquid_agentic_web_power_marrow_power") {
     // The reply comes wrapped in an envelope ({"cruse":1,"text":"..."}), maybe cut short.
     const m = p.match(/"text":"((?:[^"\\]|\\.)*)/);
     const text = (m ? m[1] : p).replace(/\\n/g, " ").replace(/\\"/g, "”").replace(/^"|"$/g, "");
@@ -303,8 +314,8 @@ export class LiveConsole {
           this.tools.set(ev.id, row);
           (c ? c.toolsEl : this.feed).append(li);
           if (ev.tool === "website_read_page") this.stage("read", "active");
-          if (ev.tool === "typesetter" || ev.tool === "plain_writer") this.stage("plan");
-          if (ev.tool === "website_apply_lens") this.stage("layout", "active");
+          if (ev.tool === "architect" || ev.tool === "plain_writer") this.stage("plan");
+          if (ev.tool === "website_apply_lens" || ev.tool === "website_compose_page") this.stage("layout", "active");
           if (ev.tool === "website_rewrite_sections") this.stage("lock", "active");
           this.scroll();
         }
@@ -314,7 +325,7 @@ export class LiveConsole {
           row.node.dataset.state = ev.status === "error" ? "error" : "ok";
           row.res.textContent = `${toolEndText(row.name, ev.resultPreview, ev.status)} · ${fmtSecs(performance.now() - row.start)}`;
           if (row.name === "website_read_page") this.stage("read");
-          if (row.name === "website_apply_lens") this.stage("layout");
+          if (row.name === "website_apply_lens" || row.name === "website_compose_page") this.stage("layout");
           if (row.name === "plain_writer") this.stage("words");
         }
         break;
@@ -390,7 +401,7 @@ export class LiveConsole {
       this.stage("lock");
       this.scroll();
     }
-    if (kind === "lens" && this.started) this.stage("layout");
+    if ((kind === "lens" || kind === "compose") && this.started) this.stage("layout");
   }
 
   tick() {

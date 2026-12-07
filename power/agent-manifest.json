@@ -1,0 +1,52 @@
+{
+  "brand": "Marrow Point Power & Light",
+  "networks": [
+    {
+      "name": "marrow_power",
+      "front_man": "marrow_power",
+      "hocon": "./marrow_power.network.json",
+      "description": "Answers questions about Marrow Point Power & Light's winter shut-off protection, payment plans and customer line.",
+      "tags": ["utility", "energy", "shut-off-protection"],
+      "sample_queries": [
+        "Does a pending Winter Heat Relief application stop a shut-off?",
+        "Can I spread what I owe over several months?",
+        "What number do I call if my heat is cut off tonight?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls no other sites. Other agentic sites may call this network, as Liquid does."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "marrow_power",
+    "front_man": "marrow_power",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": { "primary": "#0a7d4f" },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      { "network": "marrow_power", "front_man": "marrow_power", "aliases": ["marrow_power"], "url": "marrow_power" }
+    ],
+    "imports": [],
+    "link_updates": { "mode": "browser-local" }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  }
+}

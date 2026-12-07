@@ -1,11 +1,13 @@
 // A scripted OpenAI-compatible chat endpoint for checking the page without a key.
 // It plays the three agents' moves for the "78, eyesight fading" reader, including one
-// rewrite that drops a number, so the fact lock's refusal path runs too.
+// rewrite that drops a number and one block that invents one, so both refusal paths run.
 // Run: node tests/mock-llm.mjs 8091
 import http from "node:http";
 import { readFileSync } from "node:fs";
 
 const fixture = JSON.parse(readFileSync(new URL("./fixtures/plain-en.json", import.meta.url)));
+const previews = JSON.parse(readFileSync(new URL("../js/previews.json", import.meta.url)));
+const composeFix = previews.elderly.compose;
 const port = Number(process.argv[2] || 8091);
 let callId = 0;
 const STEP = Number(process.env.MOCK_STEP_MS || 25);
@@ -38,9 +40,20 @@ function plan(body) {
   const tools = (body.tools || []).map((t) => t.function.name);
   const toolMsgs = body.messages.filter((m) => m.role === "tool");
   const find = (re) => tools.find((n) => re.test(n));
-  if (/Liquid's typesetter/.test(system)) {
-    if (!toolMsgs.length) return { toolCalls: [{ name: find(/apply_lens/), args: fixture.lens }] };
-    return { content: "Set xlarge sans type, high contrast, airy spacing; money and how to apply first." };
+  if (/assistant of Marrow Point Power & Light/.test(system)) return { content: previews.shutoff.partner.answer };
+  if (/Liquid's architect/.test(system)) {
+    if (!toolMsgs.length) return { toolCalls: [{ name: find(/read_page/), args: {} }] };
+    const brief = body.messages.find((m) => m.role === "user")?.content || "";
+    if (/Marrow Point Power/.test(brief)) {
+      return toolMsgs.length === 1 ? { toolCalls: [{ name: find(/compose_page/), args: previews.shutoff.compose }] } : { content: "Built an urgent page with the partner's answer." };
+    }
+    // First try invents a number, so the fact lock's refusal of a block runs too.
+    if (toolMsgs.length === 1) {
+      const broken = { ...composeFix, blocks: composeFix.blocks.map((b, i) => (i === 0 ? { ...b, big: "$650" } : b)) };
+      return { toolCalls: [{ name: find(/compose_page/), args: broken }] };
+    }
+    if (toolMsgs.length === 2 && /"refused":\[\{/.test(toolMsgs[1].content)) return { toolCalls: [{ name: find(/compose_page/), args: composeFix }] };
+    return { content: "Built a calm story page: the $640 answer, a call card, an eligibility check, the deadline and the key sections." };
   }
   if (/plain-language writer/.test(system)) {
     if (!toolMsgs.length) return { toolCalls: [{ name: find(/read_page/), args: {} }] };
@@ -53,14 +66,17 @@ function plan(body) {
     }
     return { content: "Rewrote 7 sections in plain English." };
   }
-  // front agent
-  if (!toolMsgs.length) return { toolCalls: [{ name: find(/read_page/), args: { outline: true } }] };
-  if (toolMsgs.length === 1) {
-    return { toolCalls: [
-      { name: find(/typesetter/), args: { request: "Reader: 78, low vision. Needs: amounts and apply first." } },
-      { name: find(/plain_writer/), args: { request: "Reader: 78, low vision. English, plain words, short lines. Amounts and apply matter most." } },
-    ] };
-  }
+  // front agent: read, writer, the partner when the reader has a shut-off, architect
+  const userText = body.messages.find((m) => m.role === "user")?.content || "";
+  const partner = find(/marrow_power/);
+  const steps = [
+    { toolCalls: [{ name: find(/read_page/), args: { outline: true } }] },
+    { toolCalls: [{ name: find(/plain_writer/), args: { request: "Reader: 78, low vision. English, plain words, short lines. Amounts and apply matter most." } }] },
+  ];
+  if (partner && /shut|قطع/i.test(userText)) steps.push({ toolCalls: [{ name: partner, args: { request: "Does a pending Winter Heat Relief application stop a heating shut-off?" } }] });
+  const said = toolMsgs.find((m) => /cruse/.test(m.content) && /45 days/.test(m.content));
+  steps.push({ toolCalls: [{ name: find(/architect/), args: { request: `Reader needs help now. ${said ? `Marrow Point Power & Light answered: ${previews.shutoff.partner.answer}` : "Needs the amount and how to apply first."}` } }] });
+  if (toolMsgs.length < steps.length) return steps[toolMsgs.length];
   return { content: "I made the text much bigger, put the money and the phone number first, and used plain words. Your next step: call 555-0142." };
 }
 

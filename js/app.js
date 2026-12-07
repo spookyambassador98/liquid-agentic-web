@@ -2,7 +2,8 @@
 // the replay previews all change the document through these same methods, so one set of
 // rules applies to everyone. Operations refuse bad input by returning
 // {ok: false, reason} and change nothing then.
-import { PAGE, lockedFacts, missingFacts } from "./content.js";
+import { PAGE, lockedFacts, missingFacts, numberTokens } from "./content.js";
+import { checkComposition } from "./composition.js";
 
 export const LENS_OPTIONS = {
   type_scale: ["compact", "regular", "large", "xlarge"],
@@ -41,6 +42,8 @@ export class App {
     this.lens = clone(DEFAULT_LENS);
     this.rewrites = {}; // section id -> {title, text}
     this.headline = null; // {title, subtitle} rewritten header, or null
+    this.composition = null; // a whole new page from the architect (composition.js), or null
+    this.partnerFacts = new Map(); // partner label -> numbers its agent answered this run
     this.history = []; // what changed, newest last, for the page's own log
     this.listeners = new Set();
     this.root = null;
@@ -170,10 +173,38 @@ export class App {
     };
   }
 
+  // A whole new page for this reader, built from the block kit. Every block passes the
+  // fact lock (composition.js); refused blocks are left out and reported back.
+  compose(input) {
+    const check = checkComposition(input, { partnerFacts: this.partnerFacts });
+    if (!check.composition) return check;
+    const c = check.composition;
+    if (!check.built) return { ok: false, refused: check.refused, reason: "Every block was refused, so the page did not change. " + (check.reason || "") };
+    this.composition = c;
+    const lensPart = { ...c.style };
+    delete lensPart.shape;
+    if (c.reader) lensPart.reader = c.reader;
+    const l = this.checkLens(lensPart);
+    if (l.ok) this.lens = l.lens;
+    if (c.headline) this.headline = { title: c.headline };
+    this.log("compose", `page rebuilt: ${c.layout}, ${check.built} blocks`);
+    this.emit("compose", c);
+    if (check.refused.length) this.emit("refused-blocks", check.refused);
+    return { ok: check.ok, built: check.built, layout: c.layout, refused: check.refused, reason: check.reason };
+  }
+
+  // What a partner site's agent answered, so a partner_note may quote its numbers.
+  notePartner(label, text) {
+    const facts = new Set(numberTokens(String(text || "")));
+    this.partnerFacts.set(String(label || "partner"), facts);
+  }
+
   reset() {
     this.lens = clone(DEFAULT_LENS);
     this.rewrites = {};
     this.headline = null;
+    this.composition = null;
+    this.partnerFacts = new Map();
     this.log("reset", "original page");
     this.emit("reset");
     return { ok: true, lens: clone(this.lens) };
@@ -203,12 +234,13 @@ export class App {
 
   // True when the page differs from the published one (any lens change or rewrite).
   isChanged() {
-    return JSON.stringify(this.lens) !== JSON.stringify(DEFAULT_LENS) || Object.keys(this.rewrites).length > 0 || Boolean(this.headline);
+    return JSON.stringify(this.lens) !== JSON.stringify(DEFAULT_LENS) || Object.keys(this.rewrites).length > 0 || Boolean(this.headline) || Boolean(this.composition);
   }
 
   // What changed, in a few words, for the before/after switch.
   changeSummary() {
     const parts = [];
+    if (this.composition) parts.push(`page rebuilt as ${this.composition.layout}: ${this.composition.blocks.filter((b) => !b.auto).length} blocks`);
     const n = Object.keys(this.rewrites).length;
     if (n) parts.push(`${n} section${n > 1 ? "s" : ""} rewritten`);
     const d = DEFAULT_LENS;

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Marrow Point Power &amp; Light · Winter protection</title>
+    <meta name="description" content="Winter shut-off protection, payment plans and the 24-hour customer line of Marrow Point Power & Light. A fictional company, partner site of Liquid.">
+    <link rel="stylesheet" href="assistant.css">
+    <style>
+      :root { --g: #0a7d4f; --ink: #0d1f17; --paper: #f3f7f2; --muted: #557062; }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.55 "Inter Tight", "Segoe UI", system-ui, sans-serif; }
+      header.top { background: var(--ink); color: #eaf5ee; padding: 18px clamp(18px, 4vw, 56px); display: flex; align-items: center; gap: 14px; }
+      .logo { width: 34px; height: 34px; border-radius: 9px; background: conic-gradient(from 200deg, #3fe08f, #0a7d4f, #ffd84d, #3fe08f); }
+      header.top b { font-size: 18px; letter-spacing: -.01em; }
+      header.top span { margin-left: auto; font-size: 13px; opacity: .7; }
+      main { max-width: 1080px; margin: 0 auto; padding: clamp(28px, 6vw, 72px) clamp(18px, 4vw, 40px); }
+      .kicker { font: 600 12px/1.2 ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--g); }
+      h1 { font-size: clamp(38px, 6vw, 72px); line-height: .98; letter-spacing: -.035em; margin: 10px 0 18px; }
+      .lede { font-size: 20px; max-width: 46ch; color: var(--muted); }
+      .rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin: 40px 0 56px; }
+      .rule { background: #fff; border: 1px solid #dbe7df; border-radius: 18px; padding: 22px; }
+      .rule b { display: block; font-size: 30px; letter-spacing: -.03em; color: var(--g); }
+      .rule p { margin: 6px 0 0; color: var(--muted); font-size: 15px; }
+      .partner { margin: 0 0 40px; padding: 18px 22px; border-radius: 16px; background: #e3f1e8; font-size: 15px; }
+      .partner a { color: var(--g); font-weight: 600; }
+      .assistant { background: #fff; border-radius: 22px; padding: 26px; border: 1px solid #dbe7df; }
+      footer { text-align: center; font-size: 13px; color: var(--muted); padding: 40px 18px 60px; }
+    </style>
+    <script type="module" src="site.js"></script>
+  </head>
+  <body>
+    <header class="top"><i class="logo" aria-hidden="true"></i><b>Marrow Point Power &amp; Light</b><span>Customer line 555-0199 · 24 hours</span></header>
+    <main>
+      <p class="kicker">Winter protection 2026–27</p>
+      <h1>No heating shut-offs while the City decides.</h1>
+      <p class="lede">From 1 December 2026 to 31 March 2027 we do not disconnect heating for a household with a pending or approved Winter Heat Relief application.</p>
+      <div class="rules">
+        <div class="rule"><b>45 days</b><p>We hold your account for up to 45 days while the City decides. Just tell us the date you applied.</p></div>
+        <div class="rule"><b>12 months</b><p>Spread unpaid heating bills over up to 12 months. No down payment for Winter Heat Relief applicants.</p></div>
+        <div class="rule"><b>555-0199</b><p>Our customer line is open 24 hours, every day.</p></div>
+      </div>
+      <p class="partner">This site is an open agentic website too. Its agent answers other sites' agents: <a href="../">Liquid</a>, the City's heat-relief page, asks it about shut-off protection while it rebuilds the page for a reader. Network: <code>marrow_power</code>.</p>
+      <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+        <h2 id="assistant-heading">Ask Marrow Point Power &amp; Light</h2>
+        <p class="assistant-note">Your messages go to the AI provider you choose in the settings below. Your key stays in this browser.</p>
+        <p id="assistant-status" role="status">Connecting the assistant…</p>
+        <div id="agent-app">
+          <div data-ns-slot="header"></div>
+          <div class="assistant-panels">
+            <div data-ns-slot="chat"></div>
+            <div data-ns-slot="agents"></div>
+          </div>
+          <div data-ns-slot="settings"></div>
+        </div>
+      </section>
+    </main>
+    <footer>Marrow Point Power &amp; Light is fictional, made for the Open Agentic Web Challenge. Part of the Liquid project.</footer>
+  </body>
+</html>

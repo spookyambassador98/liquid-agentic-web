@@ -6,7 +6,13 @@
       "front_man": "liquid",
       "hocon": "./liquid.network.json",
       "description": "Reshapes the Winter Heat Relief page for whoever is reading it: their language, reading level, eyesight, time and device, without ever changing a number.",
-      "tags": ["agentified-website", "accessibility", "plain-language", "translation", "adaptive-ui"],
+      "tags": [
+        "agentified-website",
+        "accessibility",
+        "plain-language",
+        "translation",
+        "adaptive-ui"
+      ],
       "sample_queries": [
         "I'm 78 and my eyes are not what they were. Make this easier to read.",
         "Я щойно переїхала з України, англійську знаю погано. Що мені робити?",
@@ -22,11 +28,13 @@
     "mock": false,
     "byok_router": "https://api.otari.ai/api/v1"
   },
-  "allowed_peers": [],
+  "allowed_peers": [
+    "https://spookyambassador98.github.io"
+  ],
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "Local agents and page-local actions only."
+    "note": "Calls the partner sites in allowed_peers (Marrow Point Power & Light, on this same host) during a rebuild; a partner on another host would ask the visitor first."
   },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",
@@ -35,14 +43,25 @@
     "available": false,
     "reason": "This is a static bundle; a public MCP facade requires an application host."
   },
-  "theme": { "primary": "#1b1bff" },
+  "theme": {
+    "primary": "#1b1bff"
+  },
   "linking": {
     "protocol": "nsdeploy-link/v1",
     "exports": [
-      { "network": "liquid", "front_man": "liquid", "aliases": ["liquid"], "url": "liquid" }
+      {
+        "network": "liquid",
+        "front_man": "liquid",
+        "aliases": [
+          "liquid"
+        ],
+        "url": "liquid"
+      }
     ],
     "imports": [],
-    "link_updates": { "mode": "browser-local" }
+    "link_updates": {
+      "mode": "browser-local"
+    }
   },
   "deployment": {
     "mode": "static",
@@ -56,6 +75,12 @@
     "version": 1,
     "module": "./site-actions.js",
     "bridge": "./bridge/action-bridge.html",
-    "agentTools": ["read_page", "apply_lens", "rewrite_sections", "reset_page"]
+    "agentTools": [
+      "read_page",
+      "apply_lens",
+      "rewrite_sections",
+      "compose_page",
+      "reset_page"
+    ]
   }
 }
