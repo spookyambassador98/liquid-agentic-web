@@ -16,6 +16,8 @@ export const READER = "https://r.jina.ai/";
 const MAX_SECTIONS = 12;
 const MAX_SECTION_CHARS = 1400;
 const MAX_TOTAL_CHARS = 7000;
+// Site furniture the reader drops before converting: menus, cookie banners, footers.
+const REMOVE = "header, nav, footer, aside, [role=navigation], [role=banner], [role=contentinfo], [role=search], #toc, .toc, .navbox, .mw-jump-link, .mw-editsection, [class*=cookie], [id*=cookie], .skip-link";
 
 export function normalizeUrl(input) {
   let s = String(input || "").trim();
@@ -63,7 +65,7 @@ export function parseReader(json, requested) {
     const url = abs(src);
     if (url && /^https:/.test(url) && !/\.svg(\?|$)/i.test(url) && !seenImg.has(url) && images.length < 8 && !/sprite|pixel|logo|icon|badge|1x1/i.test(url)) {
       seenImg.add(url);
-      images.push({ url, alt: cleanInline(alt).slice(0, 160) });
+      images.push({ url, alt: cleanInline(alt).replace(/^Image \d+:?\s*/i, "").slice(0, 160) });
     }
     return " ";
   });
@@ -74,7 +76,7 @@ export function parseReader(json, requested) {
     const text = cleanInline(label);
     const url = abs(href);
     if (url && text.length >= 2 && text.length <= 80 && url.split("#")[0] !== here && !seenLink.has(url) && links.length < 40
-      && !/^(edit|jump to|skip to|log ?in|sign ?in|privacy|cookie|terms)/i.test(text) && !/\/(Special|Help|Talk|File|Template|Category|Wikipedia):/.test(url)) {
+      && !/^(edit|jump to|skip|log ?in|sign ?in|privacy|cookie|terms)/i.test(text) && !/\/(Special|Help|Talk|File|Template|Category|Wikipedia):/.test(url)) {
       seenLink.add(url);
       links.push({ label: text.slice(0, 60), url });
     }
@@ -134,7 +136,7 @@ export function parseReader(json, requested) {
 export async function fetchPage(url, { signal } = {}) {
   const res = await fetch(READER + url, {
     signal,
-    headers: { Accept: "application/json", "X-Return-Format": "markdown" },
+    headers: { Accept: "application/json", "X-Return-Format": "markdown", "X-Remove-Selector": REMOVE },
   });
   let json = null;
   try { json = await res.json(); } catch { /* not JSON */ }
